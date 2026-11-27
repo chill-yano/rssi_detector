@@ -1,38 +1,35 @@
-# Sugarcane RSSI Leaf Scanner (YOLOv8n Mobile App)
+# Sugarcane RSSI Leaf Scanner (YOLOv8n Mobile & Edge CV App)
 
-A mobile computer vision app built with Flutter and TensorFlow Lite (`tflite_flutter`) that enables farmers, agronomists, and researchers to photograph sugarcane leaves and detect **RSSI** (*Red Stripe / Ring Spot Infection*) in real time on-device using a **YOLOv8n** (Nano) neural network.
+A cross-platform computer vision application built with Flutter and TensorFlow Lite (`tflite_flutter`) for farmers, agronomists, and researchers to photograph sugarcane leaves and detect **RSSI** (*Red Stripe / Ring Spot Infection*) on-device using a **YOLOv8n** neural network.
 
 ---
 
-## 🌾 Overview & Features
+## 🌾 Key Features
 
-- **On-Device Computer Vision**: Runs inference locally via TensorFlow Lite without requiring internet connectivity in remote farm fields.
-- **Dual Inference Engine**:
-  - **Live TFLite Mode**: Loads `assets/models/rssi_yolov8n.tflite` for real-time model predictions.
-  - **Simulation / Demo Mode**: Provides realistic fallback predictions with sample diseased & healthy sugarcane leaves so the app can be tested immediately out of the box even before custom weights are copied over.
-- **Disease Assessment & Staging**:
-  - Automatically assesses lesion count, confidence, and estimated foliar surface area.
-  - Categorizes severity: **Healthy** (0 lesions), **Mild RSSI** (1–3 lesions), **Moderate RSSI** (4–8 lesions), and **Severe RSSI** (>8 lesions).
-  - Supplies specific agronomic management and chemical/sanitation recommendations for each severity stage.
-- **Interactive Leaf Inspection**:
-  - Pinch-to-zoom and pan via `InteractiveViewer` to inspect small vein lesions up close.
-  - Professional corner-bracket bounding boxes and confidence badges with quick toggles.
-- **Diagnostics Reporting & History**:
-  - One-tap "Copy Diagnosis Report" for easy sharing via SMS, WhatsApp, or field records.
-  - In-session scan history log to review previous scans.
-- **Sensitivity Controls**:
-  - Adjustable Confidence Threshold ($5\% - 95\%$) and NMS IoU Threshold ($10\% - 90\%$).
+- **Dual On-Device Vision Engines**:
+  - **Live YOLOv8n TFLite Engine**: Runs hardware-accelerated `640×640` letterboxed tensor inference locally (`assets/models/rssi_yolov8n.tflite`) with automatic support for both `nms=True` (`[1, N, 6]`) and raw (`[1, 4+C, 8400]`) Ultralytics exports.
+  - **Spatial CV Simulation Engine**: Connected-component chromatic foliar lesion localizer with Non-Maximum Suppression—accurately detects actual red stripes and necrotic ring spots on synthetic presets and test photos before `.tflite` weights are deployed.
+- **Instant Candidate Caching (60fps Live Calibration)**:
+  - Caches low-threshold candidate proposals per scan so adjusting **Confidence** (`5%–95%`) and **NMS IoU** (`10%–90%`) sliders updates bounding boxes and severity staging instantaneously without re-decoding JPEG bytes.
+- **Precision Agronomic Assessment**:
+  - **Exact 2D Union Area**: Sweep-line geometric union prevents overlapping bounding boxes from inflating foliar impact percentage.
+  - **Composite Risk Index (`0–100`) & Morphotype Split**: Distinguishes elongated vascular **Red Stripes** from ovoid **Ring Spots**.
+  - **4-Stage Severity Protocol**: Categorizes leaves into **Healthy**, **Mild RSSI**, **Moderate RSSI**, and **Severe RSSI** with categorized *Immediate Control*, *Field Sanitation*, and *Crop Management* actions.
+- **Interactive Computer Vision Viewport**:
+  - Pinch-to-zoom (`0.8×–6.0×`), double-tap zoom, tap-to-select bounding boxes directly on the leaf, **Lesion Spotlight Mask** (isolating lesions against background venation), horizontal lesion selector chips, and an inline live sensitivity drawer.
+- **Field Scouting Telemetry & Multi-Format Export**:
+  - Attach custom **Field / Block / Cultivar notes** per scan.
+  - Session scouting log with incidence rate %, severity distribution bar, severity filters, and one-tap **Clinical Report**, **JSON Telemetry**, and **Session CSV** clipboard export.
+  - Built-in **Light / Dark / System** theme toggle for bright field sunlight or indoor lab analysis.
 
 ---
 
 ## 🔬 YOLOv8n Training & Model Export
 
 ### 1. Train YOLOv8n on Sugarcane Leaf Dataset
-Using Ultralytics:
 ```bash
 pip install ultralytics
 
-# Train on sugarcane leaf dataset
 yolo detect train \
   data=sugarcane_rssi.yaml \
   model=yolov8n.pt \
@@ -42,74 +39,52 @@ yolo detect train \
 ```
 
 ### 2. Export to TensorFlow Lite
-Export the trained `best.pt` weights to TFLite:
 ```bash
 # Recommended: Export with built-in NMS
 yolo export model=runs/detect/train/weights/best.pt format=tflite imgsz=640 nms=True
 ```
-*(Note: If exported without `nms=True`, the app automatically performs Non-Maximum Suppression directly in Dart).*
+*(Exports without `nms=True` are also supported automatically via on-device class-aware NMS).*
 
-### 3. Deploy to the Mobile App
-Place the exported model and class labels into:
+### 3. Deploy to Mobile Assets
+Copy your exported files into:
 - `assets/models/rssi_yolov8n.tflite`
-- `assets/models/labels.txt` (e.g. `rssi` on line 1)
-
----
-
-## 📱 Getting Started
-
-### Prerequisites
-- [Flutter SDK](https://flutter.dev) (v3.11+ / Dart 3.11+)
-- Android Studio / Xcode for device simulation or deployment
-
-### Running the App
-```bash
-# 1. Fetch dependencies
-flutter pub get
-
-# 2. Run static analysis
-flutter analyze
-
-# 3. Run unit & widget tests
-flutter test
-
-# 4. Launch on connected device or emulator
-flutter run
-```
+- `assets/models/labels.txt` (one class per line, e.g. `rssi`)
 
 ---
 
 ## 📁 Project Architecture
 
-```
+```text
 lib/
-├── main.dart                          # App entry point
+├── main.dart                          # Application entry point
 └── src/
-    ├── rssi_app.dart                  # Material 3 themed application shell
+    ├── rssi_app.dart                  # Root MaterialApp & ThemeControllerScope
+    ├── theme/
+    │   └── app_theme.dart             # Botanical emerald & obsidian Material 3 design tokens
     ├── models/
-    │   ├── rssi_assessment.dart       # Severity categorization & agronomic guidance
-    │   └── scan_record.dart           # Session history record model
+    │   ├── rssi_assessment.dart       # Sweep-line union area, risk index, morphotypes & exporters
+    │   └── scan_record.dart           # Scouting history records, SessionSummary & CSV exporter
     ├── scan/
-    │   └── scan_page.dart             # Main camera/gallery scanner UI & controls
+    │   └── scan_page.dart             # Dashboard, 4-stage sample lab & interactive CV viewport
     ├── widgets/
-    │   ├── detections_painter.dart    # CustomPainter rendering bounding boxes & tags
-    │   ├── diagnosis_sheet.dart       # Bottom sheet with metrics & treatment advice
-    │   ├── history_dialog.dart        # Session history inspection dialog
-    │   ├── model_info_dialog.dart     # Model status, export guide & sensitivity sliders
-    │   └── sample_images.dart         # Built-in synthetic sugarcane leaf generator
+    │   ├── detections_painter.dart    # HUD brackets, spotlight mask, edge-safe badges & hit-testing
+    │   ├── diagnosis_sheet.dart       # Risk gauge, morphotype stats, plot notes & JSON/text export
+    │   ├── history_dialog.dart        # Session analytics, severity filtering & CSV export
+    │   ├── model_info_dialog.dart     # Engine switcher, calibration presets & CLI training guide
+    │   └── sample_images.dart         # Cached 4-stage synthetic sugarcane leaf generator
     └── yolo/
-        ├── yolo_detector.dart         # TFLite YOLOv8n interpreter & Demo simulation
-        └── yolo_types.dart            # Bounding box & detector interface contracts
+        ├── backend/                   # Conditional FFI TFLite vs Web stub loader
+        ├── yolo_detector.dart         # TFLite YOLOv8n pipeline, candidate cache & spatial CV engine
+        └── yolo_types.dart            # Detection, LesionMorphotype & RssiDetector contracts
 ```
 
 ---
 
-## 🔒 Permissions Configured
+## 🚀 Getting Started
 
-- **Android** (`android/app/src/main/AndroidManifest.xml`):
-  - `android.permission.CAMERA`
-  - `android.permission.READ_MEDIA_IMAGES`
-  - `android.permission.READ_EXTERNAL_STORAGE`
-- **iOS** (`ios/Runner/Info.plist`):
-  - `NSCameraUsageDescription`: *"Scan sugarcane leaves for RSSI disease."*
-  - `NSPhotoLibraryUsageDescription`: *"Select a photo of a sugarcane leaf to scan for RSSI disease."*
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```

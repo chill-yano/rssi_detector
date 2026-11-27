@@ -1,81 +1,145 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import '../models/rssi_assessment.dart';
 import '../models/scan_record.dart';
+import '../theme/app_theme.dart';
 
-class HistoryDialog extends StatelessWidget {
+class HistoryDialog extends StatefulWidget {
   const HistoryDialog({
     super.key,
     required this.records,
     required this.onSelectRecord,
     required this.onClearHistory,
+    this.onDeleteRecord,
   });
 
   final List<ScanRecord> records;
   final void Function(ScanRecord record) onSelectRecord;
   final VoidCallback onClearHistory;
+  final void Function(ScanRecord record)? onDeleteRecord;
+
+  @override
+  State<HistoryDialog> createState() => _HistoryDialogState();
+}
+
+class _HistoryDialogState extends State<HistoryDialog> {
+  SeverityLevel? _filterSeverity;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final allRecords = widget.records;
+    final summary = SessionSummary.fromRecords(allRecords);
+
+    final filtered = _filterSeverity == null
+        ? allRecords
+        : allRecords.where((r) => r.assessment.severity == _filterSeverity).toList();
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      backgroundColor: isDark ? const Color(0xFF142019) : Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+      backgroundColor: isDark ? AppPalette.darkSurface : Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 580),
+        constraints: const BoxConstraints(maxWidth: 540, maxHeight: 640),
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0F6848).withValues(alpha: 0.12),
+                      color: AppPalette.emeraldPrimary.withValues(alpha: 0.14),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.history, color: Color(0xFF0F6848), size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    'Scan History',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
+                    child: const Icon(
+                      Icons.history_rounded,
+                      color: AppPalette.emeraldPrimary,
+                      size: 20,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: isDark ? Colors.grey[800] : Colors.grey[200],
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '${records.length}',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Field Scouting Log',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        Text(
+                          '${allRecords.length} scan(s) in current session',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: isDark ? AppPalette.darkMuted : AppPalette.lightMuted,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const Spacer(),
-                  if (records.isNotEmpty)
-                    TextButton.icon(
-                      onPressed: onClearHistory,
-                      icon: const Icon(Icons.delete_outline, size: 16),
-                      label: const Text('Clear', style: TextStyle(fontSize: 12.5)),
-                      style: TextButton.styleFrom(foregroundColor: Colors.red[400]),
+                  if (allRecords.isNotEmpty) ...[
+                    IconButton(
+                      tooltip: 'Export Session CSV',
+                      onPressed: () {
+                        final csv = SessionSummary.exportCsv(allRecords);
+                        Clipboard.setData(ClipboardData(text: csv));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Session CSV telemetry copied to clipboard.'),
+                            backgroundColor: AppPalette.emeraldPrimary,
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.download_outlined, size: 20),
                     ),
+                    TextButton(
+                      onPressed: widget.onClearHistory,
+                      style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+                      child: const Text('Clear', style: TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ],
                   IconButton(
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(Icons.close_rounded),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              if (allRecords.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _buildSessionSummaryStrip(summary, isDark),
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildFilterChip(
+                        label: 'All (${allRecords.length})',
+                        selected: _filterSeverity == null,
+                        onSelected: () => setState(() => _filterSeverity = null),
+                      ),
+                      for (final sev in SeverityLevel.values) ...[
+                        const SizedBox(width: 6),
+                        _buildFilterChip(
+                          label: '${sev.shortLabel} (${summary.countsBySeverity[sev] ?? 0})',
+                          selected: _filterSeverity == sev,
+                          accent: sev.color,
+                          onSelected: () => setState(() => _filterSeverity = sev),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
               const Divider(height: 1),
               Expanded(
-                child: records.isEmpty
+                child: filtered.isEmpty
                     ? Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -83,57 +147,63 @@ class HistoryDialog extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: (isDark ? Colors.grey[850] : Colors.grey[100])!,
+                                color: isDark ? AppPalette.darkSurfaceAlt : AppPalette.lightSurfaceAlt,
                                 shape: BoxShape.circle,
                               ),
-                              child: Icon(Icons.image_search, size: 40, color: Colors.grey[500]),
-                            ),
-                            const SizedBox(height: 14),
-                            Text(
-                              'No scans recorded yet',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                                color: isDark ? Colors.grey[300] : Colors.grey[700],
+                              child: Icon(
+                                Icons.biotech_outlined,
+                                size: 38,
+                                color: isDark ? AppPalette.darkMuted : AppPalette.lightMuted,
                               ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              allRecords.isEmpty
+                                  ? 'No scans recorded yet'
+                                  : 'No scans match "${_filterSeverity?.shortLabel}"',
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Scanned sugarcane leaf photos will appear here.',
-                              style: TextStyle(color: Colors.grey[500], fontSize: 12.5),
+                              'Captured sugarcane leaf inspections appear here with full telemetry.',
+                              style: TextStyle(
+                                color: isDark ? AppPalette.darkMuted : AppPalette.lightMuted,
+                                fontSize: 12,
+                              ),
+                              textAlign: TextAlign.center,
                             ),
                           ],
                         ),
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.only(top: 10),
-                        itemCount: records.length,
+                        padding: const EdgeInsets.only(top: 12),
+                        itemCount: filtered.length,
                         separatorBuilder: (context, index) => const SizedBox(height: 8),
                         itemBuilder: (context, index) {
-                          final r = records[records.length - 1 - index];
+                          final r = filtered[filtered.length - 1 - index];
                           final sev = r.assessment.severity;
                           final timeStr =
-                              '${r.timestamp.hour.toString().padLeft(2, '0')}:${r.timestamp.minute.toString().padLeft(2, '0')}';
+                              '${r.timestamp.hour.toString().padLeft(2, '0')}:${r.timestamp.minute.toString().padLeft(2, '0')}:${r.timestamp.second.toString().padLeft(2, '0')}';
 
                           return Material(
-                            color: isDark ? const Color(0xFF1B2B22) : const Color(0xFFF7FAF8),
-                            borderRadius: BorderRadius.circular(14),
+                            color: isDark ? AppPalette.darkSurfaceAlt : AppPalette.lightBackground,
+                            borderRadius: BorderRadius.circular(16),
                             child: InkWell(
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(16),
                               onTap: () {
                                 Navigator.of(context).pop();
-                                onSelectRecord(r);
+                                widget.onSelectRecord(r);
                               },
                               child: Padding(
                                 padding: const EdgeInsets.all(10),
                                 child: Row(
                                   children: [
                                     ClipRRect(
-                                      borderRadius: BorderRadius.circular(10),
+                                      borderRadius: BorderRadius.circular(11),
                                       child: Image.memory(
                                         r.imageBytes,
-                                        width: 52,
-                                        height: 52,
+                                        width: 54,
+                                        height: 54,
                                         fit: BoxFit.cover,
                                       ),
                                     ),
@@ -145,39 +215,85 @@ class HistoryDialog extends StatelessWidget {
                                           Row(
                                             children: [
                                               Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 7,
+                                                  vertical: 2,
+                                                ),
                                                 decoration: BoxDecoration(
-                                                  color: sev.color.withValues(alpha: 0.15),
+                                                  color: sev.color.withValues(alpha: 0.16),
                                                   borderRadius: BorderRadius.circular(6),
                                                 ),
                                                 child: Text(
-                                                  sev.label,
+                                                  sev.shortLabel,
                                                   style: TextStyle(
                                                     color: sev.color,
                                                     fontSize: 11,
-                                                    fontWeight: FontWeight.bold,
+                                                    fontWeight: FontWeight.w800,
                                                   ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                'Risk ${r.assessment.riskIndex}',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isDark
+                                                      ? AppPalette.darkMuted
+                                                      : AppPalette.lightMuted,
                                                 ),
                                               ),
                                               const Spacer(),
                                               Text(
                                                 timeStr,
-                                                style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  color: isDark
+                                                      ? AppPalette.darkMuted
+                                                      : AppPalette.lightMuted,
+                                                ),
                                               ),
                                             ],
                                           ),
-                                          const SizedBox(height: 6),
+                                          const SizedBox(height: 5),
                                           Text(
-                                            '${r.sourceLabel} • ${r.assessment.lesionCount} lesions • ${(r.assessment.maxConfidence * 100).toStringAsFixed(0)}% conf',
-                                            style: TextStyle(
+                                            '${r.sourceLabel} • ${r.assessment.lesionCount} lesion(s) • ${r.assessment.affectedAreaPercentage.toStringAsFixed(1)}% area',
+                                            style: const TextStyle(
                                               fontSize: 12,
-                                              color: isDark ? Colors.grey[300] : Colors.grey[700],
+                                              fontWeight: FontWeight.w600,
                                             ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                           ),
+                                          if (r.fieldNote.trim().isNotEmpty) ...[
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              'Note: ${r.fieldNote.trim()}',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: isDark
+                                                    ? AppPalette.darkMuted
+                                                    : AppPalette.lightMuted,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ],
                                         ],
                                       ),
                                     ),
-                                    const Icon(Icons.chevron_right, size: 20, color: Colors.grey),
+                                    if (widget.onDeleteRecord != null)
+                                      IconButton(
+                                        visualDensity: VisualDensity.compact,
+                                        tooltip: 'Remove entry',
+                                        icon: const Icon(Icons.delete_outline, size: 18),
+                                        onPressed: () {
+                                          widget.onDeleteRecord!(r);
+                                          setState(() {});
+                                        },
+                                      )
+                                    else
+                                      const Icon(Icons.chevron_right_rounded, size: 20),
                                   ],
                                 ),
                               ),
@@ -190,6 +306,109 @@ class HistoryDialog extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildSessionSummaryStrip(SessionSummary summary, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isDark ? AppPalette.darkSurfaceAlt : AppPalette.lightSurfaceAlt,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? AppPalette.darkBorder : AppPalette.lightBorder,
+        ),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _MiniStat(
+                label: 'Incidence',
+                value: '${summary.incidenceRatePct.toStringAsFixed(0)}%',
+              ),
+              _MiniStat(
+                label: 'Infected',
+                value: '${summary.infectedScans}/${summary.totalScans}',
+              ),
+              _MiniStat(
+                label: 'Avg Area',
+                value: '${summary.avgAffectedAreaPct.toStringAsFixed(1)}%',
+              ),
+              _MiniStat(
+                label: 'Peak Risk',
+                value: '${summary.maxRiskIndex}/100',
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          // Proportional severity bar
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: SizedBox(
+              height: 6,
+              child: Row(
+                children: [
+                  for (final sev in SeverityLevel.values)
+                    if ((summary.countsBySeverity[sev] ?? 0) > 0)
+                      Expanded(
+                        flex: summary.countsBySeverity[sev]!,
+                        child: Container(color: sev.color),
+                      ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterChip({
+    required String label,
+    required bool selected,
+    Color? accent,
+    required VoidCallback onSelected,
+  }) {
+    final activeColor = accent ?? AppPalette.emeraldPrimary;
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: selected ? Colors.white : null,
+        ),
+      ),
+      selected: selected,
+      selectedColor: activeColor,
+      showCheckmark: false,
+      visualDensity: VisualDensity.compact,
+      onSelected: (_) => onSelected(),
+    );
+  }
+}
+
+class _MiniStat extends StatelessWidget {
+  const _MiniStat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+        ),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+        ),
+      ],
     );
   }
 }

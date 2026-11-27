@@ -1,47 +1,86 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../models/rssi_assessment.dart';
+import '../theme/app_theme.dart';
+import '../yolo/yolo_types.dart';
 
-class DiagnosisSheet extends StatelessWidget {
+class DiagnosisSheet extends StatefulWidget {
   const DiagnosisSheet({
     super.key,
     required this.assessment,
     required this.inferenceTimeMs,
+    this.detections = const [],
     this.scanTitle,
+    this.initialFieldNote = '',
+    this.onFieldNoteChanged,
   });
 
   final RssiAssessment assessment;
   final int inferenceTimeMs;
+  final List<Detection> detections;
   final String? scanTitle;
+  final String initialFieldNote;
+  final ValueChanged<String>? onFieldNoteChanged;
+
+  @override
+  State<DiagnosisSheet> createState() => _DiagnosisSheetState();
+}
+
+class _DiagnosisSheetState extends State<DiagnosisSheet> {
+  late final TextEditingController _noteController = TextEditingController(
+    text: widget.initialFieldNote,
+  );
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  void _copyToClipboard(String content, String message) {
+    Clipboard.setData(ClipboardData(text: content));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+            const SizedBox(width: 10),
+            Expanded(child: Text(message)),
+          ],
+        ),
+        backgroundColor: AppPalette.emeraldPrimary,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final assessment = widget.assessment;
     final sev = assessment.severity;
 
     return DraggableScrollableSheet(
-      initialChildSize: 0.72,
-      minChildSize: 0.45,
-      maxChildSize: 0.94,
+      initialChildSize: 0.78,
+      minChildSize: 0.48,
+      maxChildSize: 0.95,
       expand: false,
       builder: (context, scrollController) {
         return Container(
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF111C15) : Colors.white,
+            color: isDark ? AppPalette.darkSurface : Colors.white,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.18),
-                blurRadius: 24,
-                offset: const Offset(0, -6),
+                color: Colors.black.withValues(alpha: 0.24),
+                blurRadius: 28,
+                offset: const Offset(0, -8),
               ),
             ],
           ),
           child: Column(
             children: [
               const SizedBox(height: 12),
-              // Drag handle
               Center(
                 child: Container(
                   width: 44,
@@ -52,75 +91,46 @@ class DiagnosisSheet extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-
-              // Scrollable content
-              Expanded(
-                child: ListView(
-                  controller: scrollController,
-                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 10, 14, 4),
+                child: Row(
                   children: [
-                    // Header diagnosis hero card
-                    _buildSeverityHero(sev, isDark),
-                    const SizedBox(height: 18),
-
-                    // Metrics Grid (4 cards)
-                    _buildMetricsGrid(assessment, inferenceTimeMs, isDark),
-                    const SizedBox(height: 22),
-
-                    // Canopy affected bar
-                    _buildCanopyAreaBar(assessment, isDark),
-                    const SizedBox(height: 22),
-
-                    // Agronomic treatment plan
-                    _buildTreatmentSection(assessment, theme, isDark),
-                    const SizedBox(height: 24),
-
-                    // Action buttons (Copy Report, Done)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            onPressed: () {
-                              final text = assessment.formatReport(scanTitle: scanTitle);
-                              Clipboard.setData(ClipboardData(text: text));
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: const Row(
-                                    children: [
-                                      Icon(Icons.check_circle, color: Colors.white, size: 20),
-                                      SizedBox(width: 10),
-                                      Text('Diagnosis report copied to clipboard!'),
-                                    ],
-                                  ),
-                                  behavior: SnackBarBehavior.floating,
-                                  backgroundColor: const Color(0xFF0F6848),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.share_outlined, size: 18),
-                            label: const Text('Export / Copy Report'),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFF0F6848),
-                              padding: const EdgeInsets.symmetric(vertical: 15),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        IconButton.filledTonal(
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: const Icon(Icons.close),
-                          style: IconButton.styleFrom(
-                            padding: const EdgeInsets.all(14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      widget.scanTitle ?? 'Clinical Foliar Report',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                      ),
                     ),
-                    const SizedBox(height: 20),
+                    const Spacer(),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
                   ],
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildSeverityHero(assessment, sev),
+                      const SizedBox(height: 16),
+                      _buildMetricsGrid(assessment, widget.inferenceTimeMs, isDark),
+                      const SizedBox(height: 16),
+                      _buildCanopyAndMorphotypeCard(assessment, isDark),
+                      const SizedBox(height: 18),
+                      _buildFieldNoteBox(isDark),
+                      const SizedBox(height: 20),
+                      _buildTreatmentSection(assessment, theme, isDark),
+                      const SizedBox(height: 22),
+                      _buildExportActions(assessment, isDark),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -130,11 +140,11 @@ class DiagnosisSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildSeverityHero(SeverityLevel sev, bool isDark) {
+  Widget _buildSeverityHero(RssiAssessment assessment, SeverityLevel sev) {
     final gradient = switch (sev) {
-      SeverityLevel.healthy => [const Color(0xFF0F6848), const Color(0xFF00A854)],
-      SeverityLevel.mild => [const Color(0xFFE65100), const Color(0xFFF57F17)],
-      SeverityLevel.moderate => [const Color(0xFFD84315), const Color(0xFFFF6F00)],
+      SeverityLevel.healthy => [const Color(0xFF0F6848), const Color(0xFF0D945B)],
+      SeverityLevel.mild => [const Color(0xFFD97706), const Color(0xFFF59E0B)],
+      SeverityLevel.moderate => [const Color(0xFFD84315), const Color(0xFFF57C00)],
       SeverityLevel.severe => [const Color(0xFFB71C1C), const Color(0xFFE53935)],
     };
 
@@ -146,42 +156,29 @@ class DiagnosisSheet extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: gradient[0].withValues(alpha: 0.35),
-            blurRadius: 14,
+            color: gradient[0].withValues(alpha: 0.32),
+            blurRadius: 16,
             offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              sev == SeverityLevel.healthy ? Icons.verified : Icons.warning_rounded,
-              color: Colors.white,
-              size: 32,
-            ),
-          ),
-          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.25),
+                    color: Colors.white.withValues(alpha: 0.22),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    sev == SeverityLevel.healthy ? 'DISEASE ABSENT' : 'DISEASE DETECTED',
+                    sev == SeverityLevel.healthy ? 'CLEAR CANOPY' : 'RSSI PATHOGEN DETECTED',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 10,
@@ -190,7 +187,7 @@ class DiagnosisSheet extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(
                   sev.label,
                   style: const TextStyle(
@@ -200,14 +197,63 @@ class DiagnosisSheet extends StatelessWidget {
                     letterSpacing: -0.3,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 5),
                 Text(
                   sev.description,
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: Colors.white.withValues(alpha: 0.92),
                     fontSize: 12.5,
-                    height: 1.3,
+                    height: 1.35,
                   ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+          // Circular Composite Risk Index Gauge
+          Container(
+            width: 74,
+            height: 74,
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.18),
+              shape: BoxShape.circle,
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  width: 62,
+                  height: 62,
+                  child: CircularProgressIndicator(
+                    value: (assessment.riskIndex / 100.0).clamp(0.04, 1.0),
+                    strokeWidth: 5,
+                    backgroundColor: Colors.white.withValues(alpha: 0.22),
+                    valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${assessment.riskIndex}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        height: 1.0,
+                      ),
+                    ),
+                    const Text(
+                      'RISK',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -223,28 +269,25 @@ class DiagnosisSheet extends StatelessWidget {
         _ModernMetric(
           title: 'Lesions',
           value: '${assessment.lesionCount}',
-          subtitle: assessment.lesionCount == 0 ? 'Clear' : 'Clusters',
-          icon: Icons.grain,
-          color: const Color(0xFF0F6848),
+          icon: Icons.grain_rounded,
+          color: AppPalette.emeraldPrimary,
           isDark: isDark,
         ),
         const SizedBox(width: 8),
         _ModernMetric(
-          title: 'Confidence',
+          title: 'Peak Conf',
           value: assessment.lesionCount > 0
               ? '${(assessment.maxConfidence * 100).toStringAsFixed(1)}%'
               : '100%',
-          subtitle: 'YOLOv8n Peak',
-          icon: Icons.analytics_outlined,
+          icon: Icons.verified_outlined,
           color: const Color(0xFF1E88E5),
           isDark: isDark,
         ),
         const SizedBox(width: 8),
         _ModernMetric(
-          title: 'Affected',
+          title: 'Union Area',
           value: '${assessment.affectedAreaPercentage.toStringAsFixed(1)}%',
-          subtitle: 'Foliar Area',
-          icon: Icons.pie_chart_outline,
+          icon: Icons.layers_outlined,
           color: const Color(0xFFFB8C00),
           isDark: isDark,
         ),
@@ -252,8 +295,7 @@ class DiagnosisSheet extends StatelessWidget {
         _ModernMetric(
           title: 'Latency',
           value: '${latencyMs}ms',
-          subtitle: 'On-Device',
-          icon: Icons.bolt,
+          icon: Icons.bolt_rounded,
           color: const Color(0xFF8E24AA),
           isDark: isDark,
         ),
@@ -261,19 +303,19 @@ class DiagnosisSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildCanopyAreaBar(RssiAssessment assessment, bool isDark) {
+  Widget _buildCanopyAndMorphotypeCard(RssiAssessment assessment, bool isDark) {
     final pct = (assessment.affectedAreaPercentage / 100.0).clamp(0.0, 1.0);
     final color = assessment.severity == SeverityLevel.healthy
-        ? const Color(0xFF00C853)
+        ? AppPalette.emeraldBright
         : assessment.severity.color;
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A2820) : const Color(0xFFF3F7F4),
-        borderRadius: BorderRadius.circular(16),
+        color: isDark ? AppPalette.darkSurfaceAlt : AppPalette.lightSurfaceAlt,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isDark ? const Color(0xFF283D31) : const Color(0xFFE2EBE5),
+          color: isDark ? AppPalette.darkBorder : AppPalette.lightBorder,
         ),
       ),
       child: Column(
@@ -283,14 +325,14 @@ class DiagnosisSheet extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'Estimated Foliar Surface Impact',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                'Exact Foliar Union Coverage',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
               ),
               Text(
-                '${assessment.affectedAreaPercentage.toStringAsFixed(1)}%',
+                '${assessment.affectedAreaPercentage.toStringAsFixed(1)}% of frame',
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 14,
+                  fontSize: 13,
                   color: color,
                 ),
               ),
@@ -302,32 +344,107 @@ class DiagnosisSheet extends StatelessWidget {
             child: LinearProgressIndicator(
               value: assessment.lesionCount == 0 ? 0.02 : pct,
               minHeight: 8,
-              backgroundColor: isDark ? Colors.grey[800] : Colors.grey[200],
+              backgroundColor: isDark ? Colors.grey[800] : Colors.white,
               valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
           ),
+          if (assessment.lesionCount > 0) ...[
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _MorphPill(
+                    label: 'Red Stripes',
+                    count: assessment.stripeCount,
+                    color: const Color(0xFFE53935),
+                    icon: Icons.linear_scale_rounded,
+                    isDark: isDark,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _MorphPill(
+                    label: 'Ring Spots',
+                    count: assessment.ringSpotCount,
+                    color: const Color(0xFFFB8C00),
+                    icon: Icons.adjust_rounded,
+                    isDark: isDark,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _MorphPill(
+                    label: 'Avg Conf',
+                    valueOverride: '${(assessment.avgConfidence * 100).toStringAsFixed(0)}%',
+                    count: 0,
+                    color: const Color(0xFF1E88E5),
+                    icon: Icons.insights_rounded,
+                    isDark: isDark,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildTreatmentSection(RssiAssessment assessment, ThemeData theme, bool isDark) {
+  Widget _buildFieldNoteBox(bool isDark) {
+    return TextField(
+      controller: _noteController,
+      onChanged: widget.onFieldNoteChanged,
+      style: const TextStyle(fontSize: 13.5),
+      decoration: InputDecoration(
+        labelText: 'Field / Block / Cultivar Tag (Optional)',
+        hintText: 'e.g. Block C-04 • Cultivar Co 86032 • Row 12',
+        prefixIcon: const Icon(Icons.edit_location_alt_outlined, size: 20),
+        filled: true,
+        fillColor: isDark ? AppPalette.darkSurfaceAlt : AppPalette.lightBackground,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(
+            color: isDark ? AppPalette.darkBorder : AppPalette.lightBorder,
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(
+            color: isDark ? AppPalette.darkBorder : AppPalette.lightBorder,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTreatmentSection(
+    RssiAssessment assessment,
+    ThemeData theme,
+    bool isDark,
+  ) {
+    final actions = assessment.structuredActions;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F6848).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
+                color: AppPalette.emeraldPrimary.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(9),
               ),
-              child: const Icon(Icons.spa_outlined, color: Color(0xFF0F6848), size: 18),
+              child: const Icon(
+                Icons.medical_information_outlined,
+                color: AppPalette.emeraldPrimary,
+                size: 18,
+              ),
             ),
             const SizedBox(width: 10),
             Text(
-              'Agronomic Prescription & Guidance',
+              'Agronomic Prescription & Protocol',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.2,
@@ -336,38 +453,106 @@ class DiagnosisSheet extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
+        if (actions.isNotEmpty)
+          ...actions.map((item) => _buildStructuredActionTile(item, isDark))
+        else
+          ...assessment.recommendations.map(
+            (rec) => _buildStructuredActionTile(
+              AgronomicAction(category: ActionCategory.immediate, instruction: rec),
+              isDark,
+            ),
+          ),
+      ],
+    );
+  }
 
-        ...assessment.recommendations.map(
-          (rec) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Container(
-              padding: const EdgeInsets.all(12),
+  Widget _buildStructuredActionTile(AgronomicAction item, bool isDark) {
+    final catColor = switch (item.category) {
+      ActionCategory.immediate => const Color(0xFFD84315),
+      ActionCategory.sanitation => const Color(0xFF0277BD),
+      ActionCategory.prevention => AppPalette.emeraldPrimary,
+    };
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: isDark ? AppPalette.darkSurfaceAlt : Colors.white,
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(
+            color: isDark ? AppPalette.darkBorder : AppPalette.lightBorder,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF17241D) : Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isDark ? const Color(0xFF26382D) : const Color(0xFFE6EFEA),
+                color: catColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                item.category.label.toUpperCase(),
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w800,
+                  color: catColor,
+                  letterSpacing: 0.5,
                 ),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 2, right: 10),
-                    child: Icon(Icons.check_circle_outline, color: Color(0xFF0F6848), size: 18),
-                  ),
-                  Expanded(
-                    child: Text(
-                      rec,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.35,
-                        color: isDark ? Colors.grey[200] : const Color(0xFF2D3748),
-                      ),
-                    ),
-                  ),
-                ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              item.instruction,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.38,
+                color: isDark ? Colors.grey[200] : AppPalette.lightInk,
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExportActions(RssiAssessment assessment, bool isDark) {
+    return Row(
+      children: [
+        Expanded(
+          flex: 3,
+          child: FilledButton.icon(
+            onPressed: () {
+              final text = assessment.formatReport(
+                scanTitle: widget.scanTitle,
+                fieldNote: _noteController.text,
+                inferenceTimeMs: widget.inferenceTimeMs,
+              );
+              _copyToClipboard(text, 'Clinical diagnosis report copied to clipboard.');
+            },
+            icon: const Icon(Icons.assignment_outlined, size: 18),
+            label: const Text('Copy Clinical Report'),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          flex: 2,
+          child: OutlinedButton.icon(
+            onPressed: () {
+              final json = assessment.toJsonReport(
+                scanTitle: widget.scanTitle,
+                fieldNote: _noteController.text,
+                inferenceTimeMs: widget.inferenceTimeMs,
+                detections: widget.detections,
+              );
+              _copyToClipboard(json, 'JSON CV telemetry copied to clipboard.');
+            },
+            icon: const Icon(Icons.data_object_rounded, size: 18),
+            label: const Text('Copy JSON'),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 14),
             ),
           ),
         ),
@@ -376,11 +561,68 @@ class DiagnosisSheet extends StatelessWidget {
   }
 }
 
+class _MorphPill extends StatelessWidget {
+  const _MorphPill({
+    required this.label,
+    required this.count,
+    this.valueOverride,
+    required this.color,
+    required this.icon,
+    required this.isDark,
+  });
+
+  final String label;
+  final int count;
+  final String? valueOverride;
+  final Color color;
+  final IconData icon;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: isDark ? AppPalette.darkSurface : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark ? AppPalette.darkBorder : AppPalette.lightBorder,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 14, color: color),
+              const SizedBox(width: 5),
+              Text(
+                valueOverride ?? '$count',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10.5,
+              color: isDark ? AppPalette.darkMuted : AppPalette.lightMuted,
+              fontWeight: FontWeight.w600,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ModernMetric extends StatelessWidget {
   const _ModernMetric({
     required this.title,
     required this.value,
-    required this.subtitle,
     required this.icon,
     required this.color,
     required this.isDark,
@@ -388,7 +630,6 @@ class _ModernMetric extends StatelessWidget {
 
   final String title;
   final String value;
-  final String subtitle;
   final IconData icon;
   final Color color;
   final bool isDark;
@@ -397,28 +638,20 @@ class _ModernMetric extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1A2820) : Colors.white,
+          color: isDark ? AppPalette.darkSurfaceAlt : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isDark ? const Color(0xFF283D31) : const Color(0xFFE5EDE8),
+            color: isDark ? AppPalette.darkBorder : AppPalette.lightBorder,
           ),
-          boxShadow: [
-            if (!isDark)
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-          ],
         ),
         child: Column(
           children: [
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
+                color: color.withValues(alpha: 0.13),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, size: 16, color: color),
@@ -428,8 +661,8 @@ class _ModernMetric extends StatelessWidget {
               value,
               style: TextStyle(
                 fontWeight: FontWeight.w800,
-                fontSize: 14.5,
-                color: isDark ? Colors.white : const Color(0xFF1A202C),
+                fontSize: 14,
+                color: isDark ? Colors.white : AppPalette.lightInk,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -440,7 +673,7 @@ class _ModernMetric extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
-                color: isDark ? Colors.grey[400] : Colors.grey[600],
+                color: isDark ? AppPalette.darkMuted : AppPalette.lightMuted,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

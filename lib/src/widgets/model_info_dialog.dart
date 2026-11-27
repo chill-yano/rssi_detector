@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import '../theme/app_theme.dart';
 
 class ModelInfoDialog extends StatefulWidget {
   const ModelInfoDialog({
@@ -22,7 +24,8 @@ class ModelInfoDialog extends StatefulWidget {
   State<ModelInfoDialog> createState() => _ModelInfoDialogState();
 }
 
-class _ModelInfoDialogState extends State<ModelInfoDialog> with SingleTickerProviderStateMixin {
+class _ModelInfoDialogState extends State<ModelInfoDialog>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   late double _conf;
   late double _iou;
@@ -41,6 +44,14 @@ class _ModelInfoDialogState extends State<ModelInfoDialog> with SingleTickerProv
     super.dispose();
   }
 
+  void _applyPreset(double conf, double iou) {
+    setState(() {
+      _conf = conf;
+      _iou = iou;
+    });
+    widget.onThresholdsChanged(_conf, _iou);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -48,10 +59,10 @@ class _ModelInfoDialogState extends State<ModelInfoDialog> with SingleTickerProv
 
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      backgroundColor: isDark ? const Color(0xFF142019) : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      backgroundColor: isDark ? AppPalette.darkSurface : Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 620),
+        constraints: const BoxConstraints(maxWidth: 540, maxHeight: 650),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -62,10 +73,14 @@ class _ModelInfoDialogState extends State<ModelInfoDialog> with SingleTickerProv
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0F6848).withValues(alpha: 0.12),
+                      color: AppPalette.emeraldPrimary.withValues(alpha: 0.14),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.tune, color: Color(0xFF0F6848), size: 20),
+                    child: const Icon(
+                      Icons.tune_rounded,
+                      color: AppPalette.emeraldPrimary,
+                      size: 20,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -77,7 +92,7 @@ class _ModelInfoDialogState extends State<ModelInfoDialog> with SingleTickerProv
                   ),
                   const Spacer(),
                   IconButton(
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(Icons.close_rounded),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -85,13 +100,13 @@ class _ModelInfoDialogState extends State<ModelInfoDialog> with SingleTickerProv
             ),
             TabBar(
               controller: _tabController,
-              indicatorColor: const Color(0xFF0F6848),
-              labelColor: const Color(0xFF0F6848),
+              indicatorColor: AppPalette.emeraldPrimary,
+              labelColor: isDark ? AppPalette.emeraldBright : AppPalette.emeraldPrimary,
               unselectedLabelColor: Colors.grey,
-              labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+              labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
               tabs: const [
-                Tab(text: 'Sensitivity & Engine'),
-                Tab(text: 'YOLOv8 Training Guide'),
+                Tab(text: 'Engine & Calibration'),
+                Tab(text: 'YOLOv8 Export Guide'),
               ],
             ),
             Flexible(
@@ -119,20 +134,22 @@ class _ModelInfoDialogState extends State<ModelInfoDialog> with SingleTickerProv
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: widget.isDemoMode
-                  ? const Color(0xFFFFF8E1)
-                  : (isDark ? const Color(0xFF193022) : const Color(0xFFE8F5E9)),
-              borderRadius: BorderRadius.circular(16),
+                  ? (isDark ? const Color(0xFF2B2112) : const Color(0xFFFFFBEB))
+                  : (isDark ? const Color(0xFF132A1E) : const Color(0xFFECFDF5)),
+              borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: widget.isDemoMode
-                    ? const Color(0xFFFFB300)
-                    : const Color(0xFF4CAF50).withValues(alpha: 0.4),
+                    ? const Color(0xFFF59E0B).withValues(alpha: 0.5)
+                    : AppPalette.emeraldBright.withValues(alpha: 0.45),
               ),
             ),
             child: Row(
               children: [
                 Icon(
-                  widget.isDemoMode ? Icons.auto_awesome : Icons.check_circle_rounded,
-                  color: widget.isDemoMode ? const Color(0xFFE65100) : const Color(0xFF0F6848),
+                  widget.isDemoMode ? Icons.auto_awesome_rounded : Icons.memory_rounded,
+                  color: widget.isDemoMode
+                      ? const Color(0xFFD97706)
+                      : AppPalette.emeraldPrimary,
                   size: 28,
                 ),
                 const SizedBox(width: 14),
@@ -141,21 +158,21 @@ class _ModelInfoDialogState extends State<ModelInfoDialog> with SingleTickerProv
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        widget.isDemoMode ? 'Demo / Simulation Mode' : 'Live YOLOv8n TFLite',
+                        widget.modelName,
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          fontSize: 14.5,
+                          fontSize: 14,
                           color: widget.isDemoMode
-                              ? const Color(0xFF8D6E63)
-                              : (isDark ? Colors.white : const Color(0xFF0F6848)),
+                              ? (isDark ? const Color(0xFFFCD34D) : const Color(0xFF92400E))
+                              : (isDark ? Colors.white : AppPalette.emeraldPrimary),
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
                         widget.isDemoMode
-                            ? 'Running fallback detection. Add custom .tflite weights to run real on-device model.'
-                            : 'Running on-device inference directly via TensorFlow Lite.',
-                        style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
+                            ? 'Connected-component chromatic lesion detector + real NMS active. Add rssi_yolov8n.tflite for neural inference.'
+                            : 'Hardware-accelerated 640x640 letterbox tensor pipeline active via TensorFlow Lite.',
+                        style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.8, height: 1.35),
                       ),
                     ],
                   ),
@@ -163,96 +180,121 @@ class _ModelInfoDialogState extends State<ModelInfoDialog> with SingleTickerProv
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           FilledButton.tonalIcon(
             onPressed: () {
               Navigator.of(context).pop();
               widget.onToggleMode();
             },
-            icon: Icon(widget.isDemoMode ? Icons.sync : Icons.swap_horiz, size: 18),
-            label: Text(widget.isDemoMode ? 'Check Assets / Reload Model' : 'Switch to Demo Engine'),
+            icon: Icon(
+              widget.isDemoMode ? Icons.refresh_rounded : Icons.swap_horiz_rounded,
+              size: 18,
+            ),
+            label: Text(
+              widget.isDemoMode
+                  ? 'Reload / Probe TFLite Weights'
+                  : 'Switch to Spatial CV Simulation',
+            ),
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
           ),
-          const Divider(height: 32),
+          const Divider(height: 30),
+          const Text(
+            'Quick Field Calibration Presets',
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+          ),
+          const SizedBox(height: 8),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Confidence Threshold',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0F6848).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
+              Expanded(
+                child: _PresetButton(
+                  label: 'High Recall',
+                  sub: '18% / 55%',
+                  active: (_conf - 0.18).abs() < 0.02 && (_iou - 0.55).abs() < 0.03,
+                  onTap: () => _applyPreset(0.18, 0.55),
                 ),
-                child: Text(
-                  '${(_conf * 100).toStringAsFixed(0)}%',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F6848),
-                    fontSize: 13,
-                  ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _PresetButton(
+                  label: 'Balanced',
+                  sub: '25% / 45%',
+                  active: (_conf - 0.25).abs() < 0.02 && (_iou - 0.45).abs() < 0.03,
+                  onTap: () => _applyPreset(0.25, 0.45),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _PresetButton(
+                  label: 'Strict',
+                  sub: '50% / 35%',
+                  active: (_conf - 0.50).abs() < 0.02 && (_iou - 0.35).abs() < 0.03,
+                  onTap: () => _applyPreset(0.50, 0.35),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 18),
+          _buildSliderHeader('Confidence Threshold', '${(_conf * 100).toStringAsFixed(0)}%'),
           Slider(
             value: _conf,
             min: 0.05,
             max: 0.95,
-            activeColor: const Color(0xFF0F6848),
             onChanged: (val) {
               setState(() => _conf = val);
               widget.onThresholdsChanged(_conf, _iou);
             },
           ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'IoU (NMS) Overlap Threshold',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0F6848).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  '${(_iou * 100).toStringAsFixed(0)}%',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F6848),
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          const SizedBox(height: 8),
+          _buildSliderHeader('NMS IoU Overlap Threshold', '${(_iou * 100).toStringAsFixed(0)}%'),
           Slider(
             value: _iou,
             min: 0.10,
             max: 0.90,
-            activeColor: const Color(0xFF0F6848),
             onChanged: (val) {
               setState(() => _iou = val);
               widget.onThresholdsChanged(_conf, _iou);
             },
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
-            'Adjusting confidence alters sensitivity to small faint foliar lesions. IoU controls suppression of duplicate overlapping boxes.',
-            style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey[600], fontSize: 11.5),
+            'Tip: Threshold updates re-filter cached candidate proposals instantaneously without re-decoding the image.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: isDark ? AppPalette.darkMuted : AppPalette.lightMuted,
+              fontSize: 11.5,
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSliderHeader(String title, String valueLabel) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          decoration: BoxDecoration(
+            color: AppPalette.emeraldPrimary.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            valueLabel,
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              color: AppPalette.emeraldPrimary,
+              fontSize: 12.5,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -263,15 +305,27 @@ class _ModelInfoDialogState extends State<ModelInfoDialog> with SingleTickerProv
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Deploying Trained YOLOv8n',
+            'Train & Deploy Custom YOLOv8n Weights',
             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
           ),
           const SizedBox(height: 12),
-          _buildStep('1', 'Train on sugarcane leaf dataset:', 'yolo detect train data=sugarcane.yaml model=yolov8n.pt epochs=100 imgsz=640'),
+          _buildStep(
+            '1',
+            'Train YOLOv8n on annotated sugarcane RSSI leaves:',
+            'yolo detect train data=sugarcane_rssi.yaml model=yolov8n.pt epochs=100 imgsz=640',
+          ),
           const SizedBox(height: 12),
-          _buildStep('2', 'Export with NMS enabled (Recommended):', 'yolo export model=best.pt format=tflite imgsz=640 nms=True'),
+          _buildStep(
+            '2',
+            'Export weights to TensorFlow Lite (with or without NMS):',
+            'yolo export model=runs/detect/train/weights/best.pt format=tflite imgsz=640 nms=True',
+          ),
           const SizedBox(height: 12),
-          _buildStep('3', 'Place into mobile assets:', 'assets/models/rssi_yolov8n.tflite\nassets/models/labels.txt'),
+          _buildStep(
+            '3',
+            'Copy model & class labels into Flutter assets:',
+            'assets/models/rssi_yolov8n.tflite\nassets/models/labels.txt',
+          ),
         ],
       ),
     );
@@ -285,20 +339,44 @@ class _ModelInfoDialogState extends State<ModelInfoDialog> with SingleTickerProv
           children: [
             CircleAvatar(
               radius: 10,
-              backgroundColor: const Color(0xFF0F6848),
-              child: Text(number, style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
+              backgroundColor: AppPalette.emeraldPrimary,
+              child: Text(
+                number,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
             const SizedBox(width: 8),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.8),
+              ),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: 'Copy command',
+              icon: const Icon(Icons.copy_rounded, size: 15),
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: code));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Command copied to clipboard.')),
+                );
+              },
+            ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFF1E2822),
-            borderRadius: BorderRadius.circular(10),
+            color: const Color(0xFF0E1913),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF21382B)),
           ),
           child: SelectableText(
             code,
@@ -311,6 +389,61 @@ class _ModelInfoDialogState extends State<ModelInfoDialog> with SingleTickerProv
           ),
         ),
       ],
+    );
+  }
+}
+
+class _PresetButton extends StatelessWidget {
+  const _PresetButton({
+    required this.label,
+    required this.sub,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final String sub;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
+        decoration: BoxDecoration(
+          color: active
+              ? AppPalette.emeraldPrimary
+              : AppPalette.emeraldPrimary.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: active
+                ? AppPalette.emeraldPrimary
+                : AppPalette.emeraldPrimary.withValues(alpha: 0.25),
+          ),
+        ),
+        child: Column(
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 12,
+                color: active ? Colors.white : null,
+              ),
+            ),
+            Text(
+              sub,
+              style: TextStyle(
+                fontSize: 10,
+                color: active ? Colors.white70 : Colors.grey,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
