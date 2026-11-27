@@ -31,6 +31,8 @@
 	<string>Scan sugarcane leaves for RSSI disease.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Select a photo of a sugarcane leaf to scan for RSSI disease.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save sugarcane leaf scan reports and images.</string>
 <key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -61,8 +63,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>

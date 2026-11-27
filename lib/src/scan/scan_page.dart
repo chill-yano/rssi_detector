@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/rssi_assessment.dart';
 import '../models/scan_record.dart';
 import '../theme/app_theme.dart';
+import '../theme/responsive_layout.dart';
 import '../widgets/detections_painter.dart';
 import '../widgets/diagnosis_sheet.dart';
 import '../widgets/history_dialog.dart';
@@ -51,6 +53,12 @@ class _ScanPageState extends State<ScanPage> {
   final List<ScanRecord> _history = [];
   bool _hideBanner = false;
   int _inferenceEpoch = 0;
+
+  bool get _isDesktopPlatform =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.macOS ||
+          defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.linux);
 
   @override
   void initState() {
@@ -110,6 +118,16 @@ class _ScanPageState extends State<ScanPage> {
   }
 
   Future<void> _pick(ImageSource source) async {
+    // Desktop image_picker implementations (e.g. macOS) only implement file gallery selection
+    // unless a third-party CameraDelegate is wired. Provide a smooth native fallback sheet.
+    if (source == ImageSource.camera && _isDesktopPlatform) {
+      _showCameraUnavailableSheet(
+        reason: 'Live camera capture is built for iOS & Android field devices. '
+            'On macOS/Desktop, select a leaf photo from Finder or run a synthetic sample preset.',
+      );
+      return;
+    }
+
     try {
       final xfile = await _picker.pickImage(
         source: source,
@@ -120,6 +138,26 @@ class _ScanPageState extends State<ScanPage> {
       final bytes = await xfile.readAsBytes();
       final label = source == ImageSource.camera ? 'Camera Scan' : 'Imported Photo';
       await _runInference(bytes, label);
+    } on UnimplementedError {
+      if (!mounted) return;
+      _showCameraUnavailableSheet(
+        reason: 'Camera capture is not available on this platform. Import a photo from your library instead.',
+      );
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      if (source == ImageSource.camera) {
+        _showCameraUnavailableSheet(
+          reason: e.message ??
+              'Camera is unavailable on the iOS Simulator or camera permission is disabled in Settings.',
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Photo library error: ${e.message ?? e.code}'),
+            backgroundColor: Colors.red[700],
+          ),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -129,6 +167,72 @@ class _ScanPageState extends State<ScanPage> {
         ),
       );
     }
+  }
+
+  void _showCameraUnavailableSheet({required String reason}) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: AppPalette.emeraldPrimary.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.no_photography_outlined,
+                      color: AppPalette.emeraldPrimary,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'Camera Hardware Unavailable',
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                reason,
+                style: const TextStyle(fontSize: 13, height: 1.4),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _pick(ImageSource.gallery);
+                },
+                icon: const Icon(Icons.photo_library_outlined, size: 18),
+                label: const Text('Import Leaf Photo Instead'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _showSampleMenu(context);
+                },
+                icon: const Icon(Icons.science_outlined, size: 18),
+                label: const Text('Try Built-In Sample Leaf'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _loadPreset(SampleLeafPreset preset) {
@@ -205,8 +309,6 @@ class _ScanPageState extends State<ScanPage> {
     }
   }
 
-  /// Instantaneously re-filters cached candidate boxes on slider changes
-  /// without re-decoding JPEG bytes or blocking the UI thread.
   void _reapplyThresholds() async {
     final bytes = _imageBytes;
     final detector = _detector;
@@ -236,7 +338,6 @@ class _ScanPageState extends State<ScanPage> {
       return;
     }
 
-    // Fallback if cache missed
     try {
       final result = await detector.detect(
         bytes,
@@ -355,6 +456,7 @@ class _ScanPageState extends State<ScanPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final spec = ResponsiveSpec.of(context);
     final themeScope = ThemeControllerScope.maybeOf(context);
     final detections = _result?.detections ?? const <Detection>[];
 
@@ -364,22 +466,29 @@ class _ScanPageState extends State<ScanPage> {
       ThemeMode.dark => Icons.dark_mode_rounded,
     };
 
+    final actionButtonConstraints = BoxConstraints(
+      minWidth: spec.isCompactWidth ? 36 : 42,
+      minHeight: spec.isCompactWidth ? 36 : 42,
+    );
+    final actionPadding = EdgeInsets.all(spec.isCompactWidth ? 6 : 8);
+
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 14,
+        leadingWidth: spec.isCompactWidth ? 46 : 52,
+        titleSpacing: spec.isCompactWidth ? 8 : 12,
         leading: Padding(
-          padding: const EdgeInsets.only(left: 14),
+          padding: EdgeInsets.only(left: spec.isCompactWidth ? 12 : 14),
           child: Center(
             child: Container(
-              width: 36,
-              height: 36,
+              width: spec.isCompactWidth ? 32 : 36,
+              height: spec.isCompactWidth ? 32 : 36,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   colors: [AppPalette.emeraldPrimary, AppPalette.emeraldDeep],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(10),
                 boxShadow: [
                   BoxShadow(
                     color: AppPalette.emeraldPrimary.withValues(alpha: 0.28),
@@ -388,26 +497,33 @@ class _ScanPageState extends State<ScanPage> {
                   ),
                 ],
               ),
-              child: const Icon(Icons.eco_rounded, color: Colors.white, size: 20),
+              child: Icon(
+                Icons.eco_rounded,
+                color: Colors.white,
+                size: spec.isCompactWidth ? 18 : 20,
+              ),
             ),
           ),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'RSSI Leaf Scanner',
               style: TextStyle(
                 fontWeight: FontWeight.w800,
-                fontSize: 17.5,
+                fontSize: spec.isCompactWidth ? 16.0 : 17.5,
                 letterSpacing: -0.4,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
             Row(
               children: [
                 Container(
-                  width: 6.5,
-                  height: 6.5,
+                  width: 6,
+                  height: 6,
                   decoration: BoxDecoration(
                     color: _isDemoMode
                         ? const Color(0xFFF59E0B)
@@ -422,10 +538,11 @@ class _ScanPageState extends State<ScanPage> {
                         ? 'Spatial CV Simulation'
                         : 'YOLOv8n TFLite On-Device',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w600,
                       color: isDark ? AppPalette.darkMuted : AppPalette.lightMuted,
                     ),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -436,56 +553,69 @@ class _ScanPageState extends State<ScanPage> {
         actions: [
           if (themeScope != null)
             IconButton(
+              constraints: actionButtonConstraints,
+              padding: actionPadding,
               tooltip: 'Switch Theme (System / Light / Dark)',
-              icon: Icon(themeIcon, size: 21),
+              icon: Icon(themeIcon, size: 20),
               onPressed: themeScope.cycleThemeMode,
             ),
           IconButton(
+            constraints: actionButtonConstraints,
+            padding: actionPadding,
             tooltip: 'Sample Leaves Lab',
-            icon: const Icon(Icons.science_outlined, size: 22),
+            icon: const Icon(Icons.science_outlined, size: 20),
             onPressed: () => _showSampleMenu(context),
           ),
           IconButton(
+            constraints: actionButtonConstraints,
+            padding: actionPadding,
             tooltip: 'Field Scouting Log',
             icon: Badge(
               isLabelVisible: _history.isNotEmpty,
               backgroundColor: AppPalette.emeraldPrimary,
               label: Text(
                 '${_history.length}',
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10),
               ),
-              child: const Icon(Icons.history_rounded, size: 22),
+              child: const Icon(Icons.history_rounded, size: 20),
             ),
             onPressed: _showHistoryDialog,
           ),
           IconButton(
+            constraints: actionButtonConstraints,
+            padding: actionPadding,
             tooltip: 'Vision AI Studio',
-            icon: const Icon(Icons.tune_rounded, size: 22),
+            icon: const Icon(Icons.tune_rounded, size: 20),
             onPressed: _showModelDialog,
           ),
-          const SizedBox(width: 4),
+          SizedBox(width: spec.isCompactWidth ? 4 : 6),
         ],
       ),
       body: SafeArea(
         child: Column(
           children: [
-            if (_isDemoMode && !_hideBanner) _buildModernDemoBanner(isDark),
+            if (_isDemoMode && !_hideBanner) _buildModernDemoBanner(isDark, spec),
             Expanded(
               child: _imageBytes == null
-                  ? _buildModernEmptyState(theme, isDark)
-                  : _buildScannerViewport(detections, theme, isDark),
+                  ? _buildModernEmptyState(theme, isDark, spec)
+                  : _buildScannerViewport(detections, theme, isDark, spec),
             ),
-            _buildBottomActionBar(theme, isDark),
+            _buildBottomActionBar(theme, isDark, spec),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildModernDemoBanner(bool isDark) {
+  Widget _buildModernDemoBanner(bool isDark, ResponsiveSpec spec) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+      margin: EdgeInsets.fromLTRB(
+        spec.horizontalPadding,
+        2,
+        spec.horizontalPadding,
+        6,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF281E10) : const Color(0xFFFFFBEB),
         borderRadius: BorderRadius.circular(14),
@@ -495,17 +625,19 @@ class _ScanPageState extends State<ScanPage> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.biotech_rounded, size: 18, color: Color(0xFFD97706)),
-          const SizedBox(width: 9),
+          const Icon(Icons.biotech_rounded, size: 17, color: Color(0xFFD97706)),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               _statusBanner ??
-                  'Spatial CV Simulation active. Add custom .tflite weights in assets/models/ for neural inference.',
+                  'Spatial CV Simulation active. Add custom .tflite weights for neural inference.',
               style: TextStyle(
-                fontSize: 11.8,
+                fontSize: 11.3,
                 color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF78350F),
                 fontWeight: FontWeight.w600,
               ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           TextButton(
@@ -517,7 +649,7 @@ class _ScanPageState extends State<ScanPage> {
             ),
             child: const Text(
               'Studio',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5),
             ),
           ),
           InkWell(
@@ -525,7 +657,7 @@ class _ScanPageState extends State<ScanPage> {
             borderRadius: BorderRadius.circular(12),
             child: const Padding(
               padding: EdgeInsets.all(4),
-              child: Icon(Icons.close_rounded, size: 16, color: Colors.grey),
+              child: Icon(Icons.close_rounded, size: 15, color: Colors.grey),
             ),
           ),
         ],
@@ -533,253 +665,266 @@ class _ScanPageState extends State<ScanPage> {
     );
   }
 
-  Widget _buildModernEmptyState(ThemeData theme, bool isDark) {
+  Widget _buildModernEmptyState(
+    ThemeData theme,
+    bool isDark,
+    ResponsiveSpec spec,
+  ) {
     final summary = SessionSummary.fromRecords(_history);
+    final heroDiameter = spec.heroDiameter;
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 680),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          child: Column(
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(
+        horizontal: spec.horizontalPadding,
+        vertical: spec.verticalPadding,
+      ),
+      child: Column(
+        children: [
+          SizedBox(height: spec.isCompactHeight ? 2 : 6),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.92, end: 1.0),
+            duration: const Duration(milliseconds: 550),
+            curve: Curves.easeOutCubic,
+            builder: (context, scale, child) => Transform.scale(
+              scale: scale,
+              child: child,
+            ),
+            child: SizedBox(
+              width: heroDiameter,
+              height: heroDiameter,
+              child: CustomPaint(
+                painter: _ReticleHeroPainter(isDark: isDark),
+                child: Center(
+                  child: Container(
+                    padding: EdgeInsets.all(spec.isCompactHeight ? 12 : 16),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [AppPalette.emeraldPrimary, AppPalette.emeraldDeep],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppPalette.emeraldPrimary.withValues(alpha: 0.35),
+                          blurRadius: 16,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      Icons.document_scanner_outlined,
+                      size: spec.isCompactHeight ? 24 : 30,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(height: spec.sectionGap * 0.85),
+          Text(
+            'Sugarcane Foliar Vision AI',
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontSize: spec.isCompactWidth ? 20 : 22.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'Detect & stage Red Stripe and Ring Spot Infection (RSSI) on sugarcane leaves with on-device YOLOv8n computer vision.',
+            style: TextStyle(
+              fontSize: spec.isCompactWidth ? 12.2 : 13,
+              height: 1.4,
+              color: isDark ? AppPalette.darkMuted : AppPalette.lightMuted,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          SizedBox(height: spec.sectionGap),
+
+          if (_history.isNotEmpty) ...[
+            _buildSessionOverviewBanner(summary, isDark),
+            SizedBox(height: spec.sectionGap * 0.85),
+          ],
+
+          // Primary Capture Cards
+          Row(
             children: [
-              const SizedBox(height: 6),
-              // Finite entrance-animated precision botanical viewfinder graphic
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0.92, end: 1.0),
-                duration: const Duration(milliseconds: 550),
-                curve: Curves.easeOutCubic,
-                builder: (context, scale, child) => Transform.scale(
-                  scale: scale,
-                  child: child,
-                ),
-                child: SizedBox(
-                  width: 132,
-                  height: 132,
-                  child: CustomPaint(
-                    painter: _ReticleHeroPainter(isDark: isDark),
-                    child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [AppPalette.emeraldPrimary, AppPalette.emeraldDeep],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppPalette.emeraldPrimary.withValues(alpha: 0.35),
-                              blurRadius: 18,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.document_scanner_outlined,
-                          size: 30,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
+              Expanded(
+                child: _buildActionCard(
+                  title: 'Camera Scan',
+                  subtitle: _isDesktopPlatform
+                      ? 'Mobile field lens'
+                      : 'Capture live field leaf',
+                  icon: Icons.camera_alt_outlined,
+                  isPrimary: true,
+                  isDark: isDark,
+                  spec: spec,
+                  onTap: () => _pick(ImageSource.camera),
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(
-                'Sugarcane Foliar Vision AI',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Detect & stage Red Stripe and Ring Spot Infection (RSSI) on sugarcane leaves with on-device YOLOv8n computer vision.',
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.42,
-                  color: isDark ? AppPalette.darkMuted : AppPalette.lightMuted,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 20),
-
-              if (_history.isNotEmpty) ...[
-                _buildSessionOverviewBanner(summary, isDark),
-                const SizedBox(height: 16),
-              ],
-
-              // Primary Capture Cards
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildActionCard(
-                      title: 'Camera Scan',
-                      subtitle: 'Capture live field leaf',
-                      icon: Icons.camera_alt_outlined,
-                      isPrimary: true,
-                      isDark: isDark,
-                      onTap: () => _pick(ImageSource.camera),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildActionCard(
-                      title: 'Import Photo',
-                      subtitle: 'High-res gallery image',
-                      icon: Icons.photo_library_outlined,
-                      isPrimary: false,
-                      isDark: isDark,
-                      onTap: () => _pick(ImageSource.gallery),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // 4-Stage Synthetic Sample Lab
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: isDark ? AppPalette.darkSurface : Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isDark ? AppPalette.darkBorder : AppPalette.lightBorder,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: AppPalette.emeraldPrimary.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.science_outlined,
-                            size: 16,
-                            color: AppPalette.emeraldPrimary,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Expanded(
-                          child: Text(
-                            'Instant Test on Sample Leaves',
-                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
-                          ),
-                        ),
-                        Text(
-                          '4 Severity Presets',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? AppPalette.darkMuted : AppPalette.lightMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _SampleStageChip(
-                            preset: SampleLeafPreset.healthy,
-                            color: const Color(0xFF10B981),
-                            icon: Icons.eco_outlined,
-                            isDark: isDark,
-                            onTap: () => _loadPreset(SampleLeafPreset.healthy),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _SampleStageChip(
-                            preset: SampleLeafPreset.mild,
-                            color: const Color(0xFFF59E0B),
-                            icon: Icons.grain_rounded,
-                            isDark: isDark,
-                            onTap: () => _loadPreset(SampleLeafPreset.mild),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _SampleStageChip(
-                            preset: SampleLeafPreset.moderate,
-                            color: const Color(0xFFEA580C),
-                            icon: Icons.coronavirus_outlined,
-                            isDark: isDark,
-                            onTap: () => _loadPreset(SampleLeafPreset.moderate),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _SampleStageChip(
-                            preset: SampleLeafPreset.severe,
-                            color: const Color(0xFFDC2626),
-                            icon: Icons.warning_amber_rounded,
-                            isDark: isDark,
-                            onTap: () => _loadPreset(SampleLeafPreset.severe),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildActionCard(
+                  title: 'Import Photo',
+                  subtitle: _isDesktopPlatform
+                      ? 'Choose from Finder'
+                      : 'High-res gallery image',
+                  icon: Icons.photo_library_outlined,
+                  isPrimary: false,
+                  isDark: isDark,
+                  spec: spec,
+                  onTap: () => _pick(ImageSource.gallery),
                 ),
               ),
-              const SizedBox(height: 14),
-
-              // Field Protocol Strip
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: isDark ? AppPalette.darkSurfaceAlt : AppPalette.lightSurfaceAlt,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: isDark ? AppPalette.darkBorder : AppPalette.lightBorder,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Row(
-                      children: [
-                        Icon(
-                          Icons.tips_and_updates_outlined,
-                          color: AppPalette.emeraldPrimary,
-                          size: 18,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Optimal Field Capture Protocol',
-                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Hold lens 15–20 cm parallel to the leaf blade in even daylight. Avoid harsh glare on the central midrib so vascular Red Stripes and straw-centered Ring Spots resolve sharply.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.grey[300] : AppPalette.lightInk,
-                        height: 1.38,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
             ],
           ),
-        ),
+          SizedBox(height: spec.sectionGap),
+
+          // 4-Stage Synthetic Sample Lab
+          Container(
+            padding: EdgeInsets.all(spec.isCompactWidth ? 13 : 16),
+            decoration: BoxDecoration(
+              color: isDark ? AppPalette.darkSurface : Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isDark ? AppPalette.darkBorder : AppPalette.lightBorder,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppPalette.emeraldPrimary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.science_outlined,
+                        size: 15,
+                        color: AppPalette.emeraldPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Instant Test on Sample Leaves',
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Text(
+                      '4 Stages',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? AppPalette.darkMuted : AppPalette.lightMuted,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SampleStageChip(
+                        preset: SampleLeafPreset.healthy,
+                        color: const Color(0xFF10B981),
+                        icon: Icons.eco_outlined,
+                        isDark: isDark,
+                        onTap: () => _loadPreset(SampleLeafPreset.healthy),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SampleStageChip(
+                        preset: SampleLeafPreset.mild,
+                        color: const Color(0xFFF59E0B),
+                        icon: Icons.grain_rounded,
+                        isDark: isDark,
+                        onTap: () => _loadPreset(SampleLeafPreset.mild),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SampleStageChip(
+                        preset: SampleLeafPreset.moderate,
+                        color: const Color(0xFFEA580C),
+                        icon: Icons.coronavirus_outlined,
+                        isDark: isDark,
+                        onTap: () => _loadPreset(SampleLeafPreset.moderate),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SampleStageChip(
+                        preset: SampleLeafPreset.severe,
+                        color: const Color(0xFFDC2626),
+                        icon: Icons.warning_amber_rounded,
+                        isDark: isDark,
+                        onTap: () => _loadPreset(SampleLeafPreset.severe),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: spec.sectionGap * 0.85),
+
+          // Field Protocol Strip
+          Container(
+            padding: EdgeInsets.all(spec.isCompactWidth ? 12 : 14),
+            decoration: BoxDecoration(
+              color: isDark ? AppPalette.darkSurfaceAlt : AppPalette.lightSurfaceAlt,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: isDark ? AppPalette.darkBorder : AppPalette.lightBorder,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.tips_and_updates_outlined,
+                      color: AppPalette.emeraldPrimary,
+                      size: 17,
+                    ),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Optimal Field Capture Protocol',
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.3),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Hold lens 15–20 cm parallel to the leaf blade in even daylight. Avoid harsh glare on the central midrib so vascular Red Stripes and straw-centered Ring Spots resolve sharply.',
+                  style: TextStyle(
+                    fontSize: 11.8,
+                    color: isDark ? Colors.grey[300] : AppPalette.lightInk,
+                    height: 1.36,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
       ),
     );
   }
@@ -789,7 +934,7 @@ class _ScanPageState extends State<ScanPage> {
       onTap: _showHistoryDialog,
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
         decoration: BoxDecoration(
           color: isDark ? AppPalette.darkSurfaceAlt : Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -800,7 +945,7 @@ class _ScanPageState extends State<ScanPage> {
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
                 color: AppPalette.emeraldPrimary.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(10),
@@ -811,22 +956,26 @@ class _ScanPageState extends State<ScanPage> {
                 size: 18,
               ),
             ),
-            const SizedBox(width: 11),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Active Scouting Session • ${summary.totalScans} Leaf Scan(s)',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
+                    'Active Scouting Session • ${summary.totalScans} Scan(s)',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.2),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Incidence ${summary.incidenceRatePct.toStringAsFixed(0)}% • Avg Area ${summary.avgAffectedAreaPct.toStringAsFixed(1)}% • Peak Risk ${summary.maxRiskIndex}/100',
+                    'Incidence ${summary.incidenceRatePct.toStringAsFixed(0)}% • Avg Area ${summary.avgAffectedAreaPct.toStringAsFixed(1)}% • Risk ${summary.maxRiskIndex}/100',
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 11,
                       color: isDark ? AppPalette.darkMuted : AppPalette.lightMuted,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -844,6 +993,7 @@ class _ScanPageState extends State<ScanPage> {
     required IconData icon,
     required bool isPrimary,
     required bool isDark,
+    required ResponsiveSpec spec,
     required VoidCallback onTap,
   }) {
     return Material(
@@ -852,7 +1002,7 @@ class _ScanPageState extends State<ScanPage> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(spec.actionCardPadding),
           decoration: BoxDecoration(
             gradient: isPrimary
                 ? const LinearGradient(
@@ -871,9 +1021,9 @@ class _ScanPageState extends State<ScanPage> {
             boxShadow: [
               if (isPrimary)
                 BoxShadow(
-                  color: AppPalette.emeraldPrimary.withValues(alpha: 0.26),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
+                  color: AppPalette.emeraldPrimary.withValues(alpha: 0.24),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
                 ),
             ],
           ),
@@ -881,7 +1031,7 @@ class _ScanPageState extends State<ScanPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: EdgeInsets.all(spec.isCompactHeight ? 8 : 10),
                 decoration: BoxDecoration(
                   color: isPrimary
                       ? Colors.white.withValues(alpha: 0.18)
@@ -891,29 +1041,33 @@ class _ScanPageState extends State<ScanPage> {
                 child: Icon(
                   icon,
                   color: isPrimary ? Colors.white : AppPalette.emeraldPrimary,
-                  size: 22,
+                  size: 21,
                 ),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: spec.isCompactHeight ? 10 : 13),
               Text(
                 title,
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 15,
+                  fontSize: spec.isCompactWidth ? 14 : 15,
                   color: isPrimary
                       ? Colors.white
                       : (isDark ? Colors.white : AppPalette.lightInk),
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 11.2,
                   color: isPrimary
                       ? Colors.white.withValues(alpha: 0.82)
                       : (isDark ? AppPalette.darkMuted : AppPalette.lightMuted),
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
@@ -926,6 +1080,7 @@ class _ScanPageState extends State<ScanPage> {
     List<Detection> detections,
     ThemeData theme,
     bool isDark,
+    ResponsiveSpec spec,
   ) {
     final imageWidth = _result?.imageWidth ?? 640;
     final imageHeight = _result?.imageHeight ?? 640;
@@ -935,11 +1090,13 @@ class _ScanPageState extends State<ScanPage> {
         ? detections[_selectedDetectionIndex!]
         : null;
 
+    final hudBtnConstraints = const BoxConstraints(minWidth: 32, minHeight: 32);
+    final hudBtnPadding = const EdgeInsets.all(6);
+
     return Container(
       color: AppPalette.viewportObsidian,
       child: Stack(
         children: [
-          // Zoomable / Pannable / Tap-to-Select Interactive Leaf Canvas
           Positioned.fill(
             child: InteractiveViewer(
               transformationController: _transformController,
@@ -960,7 +1117,8 @@ class _ScanPageState extends State<ScanPage> {
                           if (_isZoomed) {
                             _resetZoom();
                           } else {
-                            _transformController.value = Matrix4.diagonal3Values(2.2, 2.2, 1.0);
+                            _transformController.value =
+                                Matrix4.diagonal3Values(2.2, 2.2, 1.0);
                           }
                         },
                         onTapUp: (details) {
@@ -1009,9 +1167,9 @@ class _ScanPageState extends State<ScanPage> {
 
           // Top Floating HUD Control Bar
           Positioned(
-            top: 12,
-            left: 12,
-            right: 12,
+            top: 10,
+            left: 10,
+            right: 10,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1024,8 +1182,8 @@ class _ScanPageState extends State<ScanPage> {
                           borderRadius: BorderRadius.circular(24),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 7,
+                              horizontal: 10,
+                              vertical: 6,
                             ),
                             decoration: BoxDecoration(
                               color: AppPalette.hudGlass,
@@ -1039,22 +1197,23 @@ class _ScanPageState extends State<ScanPage> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
-                                  width: 8,
-                                  height: 8,
+                                  width: 7.5,
+                                  height: 7.5,
                                   decoration: BoxDecoration(
                                     color: _assessment!.severity.color,
                                     shape: BoxShape.circle,
                                   ),
                                 ),
-                                const SizedBox(width: 7),
+                                const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
                                     '${_assessment!.severity.shortLabel} • Risk ${_assessment!.riskIndex}',
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 12,
+                                      fontSize: 11.5,
                                       fontWeight: FontWeight.w800,
                                     ),
+                                    maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
@@ -1063,22 +1222,24 @@ class _ScanPageState extends State<ScanPage> {
                           ),
                         ),
                       ),
+                    const SizedBox(width: 6),
                     const Spacer(),
                     if (_isZoomed) ...[
                       IconButton(
-                        visualDensity: VisualDensity.compact,
+                        constraints: hudBtnConstraints,
+                        padding: hudBtnPadding,
                         tooltip: 'Reset Zoom (1x)',
                         onPressed: _resetZoom,
                         style: IconButton.styleFrom(
                           backgroundColor: AppPalette.hudGlass,
                           foregroundColor: Colors.white,
                         ),
-                        icon: const Icon(Icons.center_focus_strong_rounded, size: 18),
+                        icon: const Icon(Icons.center_focus_strong_rounded, size: 17),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 5),
                     ],
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
                       decoration: BoxDecoration(
                         color: AppPalette.hudGlass,
                         borderRadius: BorderRadius.circular(24),
@@ -1088,41 +1249,45 @@ class _ScanPageState extends State<ScanPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            visualDensity: VisualDensity.compact,
+                            constraints: hudBtnConstraints,
+                            padding: hudBtnPadding,
                             icon: Icon(
                               _showBoxes ? Icons.crop_free_rounded : Icons.crop_din_rounded,
                               color: _showBoxes ? AppPalette.chlorophyllMint : Colors.white60,
-                              size: 18,
+                              size: 17,
                             ),
                             tooltip: 'Toggle Bounding Boxes',
                             onPressed: () => setState(() => _showBoxes = !_showBoxes),
                           ),
                           IconButton(
-                            visualDensity: VisualDensity.compact,
+                            constraints: hudBtnConstraints,
+                            padding: hudBtnPadding,
                             icon: Icon(
                               _showLabels ? Icons.label_rounded : Icons.label_off_outlined,
                               color: _showLabels ? AppPalette.chlorophyllMint : Colors.white60,
-                              size: 18,
+                              size: 17,
                             ),
                             tooltip: 'Toggle Labels',
                             onPressed: () => setState(() => _showLabels = !_showLabels),
                           ),
                           IconButton(
-                            visualDensity: VisualDensity.compact,
+                            constraints: hudBtnConstraints,
+                            padding: hudBtnPadding,
                             icon: Icon(
                               Icons.contrast_rounded,
                               color: _spotlightMode ? const Color(0xFFFFD600) : Colors.white60,
-                              size: 18,
+                              size: 17,
                             ),
                             tooltip: 'Spotlight Lesion Mask',
                             onPressed: () => setState(() => _spotlightMode = !_spotlightMode),
                           ),
                           IconButton(
-                            visualDensity: VisualDensity.compact,
+                            constraints: hudBtnConstraints,
+                            padding: hudBtnPadding,
                             icon: Icon(
                               Icons.tune_rounded,
                               color: _showInlineTuner ? AppPalette.chlorophyllMint : Colors.white60,
-                              size: 18,
+                              size: 17,
                             ),
                             tooltip: 'Live Sensitivity Tuner',
                             onPressed: () => setState(() => _showInlineTuner = !_showInlineTuner),
@@ -1133,13 +1298,11 @@ class _ScanPageState extends State<ScanPage> {
                   ],
                 ),
 
-                // Collapsible Live Threshold Tuner Drawer
                 if (_showInlineTuner) ...[
                   const SizedBox(height: 8),
                   _buildInlineTunerOverlay(),
                 ],
 
-                // Selected Lesion Detail Telemetry Pill
                 if (selectedDetection != null) ...[
                   const SizedBox(height: 8),
                   _buildSelectedLesionDetailBanner(
@@ -1156,16 +1319,16 @@ class _ScanPageState extends State<ScanPage> {
           // Bottom Lesion Selector Chips + Glass Diagnosis Peek Card
           if (_assessment != null)
             Positioned(
-              left: 12,
-              right: 12,
-              bottom: 12,
+              left: 10,
+              right: 10,
+              bottom: 10,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (detections.isNotEmpty) ...[
                     SizedBox(
-                      height: 34,
+                      height: 32,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: detections.length + 1,
@@ -1198,21 +1361,21 @@ class _ScanPageState extends State<ScanPage> {
                         },
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 7),
                   ],
                   _buildDiagnosisPeekCard(detections),
                 ],
               ),
             ),
 
-          // Inference Loading Overlay
           if (_detecting)
             Positioned.fill(
               child: Container(
                 color: Colors.black.withValues(alpha: 0.68),
                 child: Center(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                    margin: const EdgeInsets.symmetric(horizontal: 24),
+                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
                     decoration: BoxDecoration(
                       color: AppPalette.hudGlass,
                       borderRadius: BorderRadius.circular(20),
@@ -1227,15 +1390,16 @@ class _ScanPageState extends State<ScanPage> {
                           color: AppPalette.chlorophyllMint,
                           strokeWidth: 3,
                         ),
-                        SizedBox(height: 16),
+                        SizedBox(height: 14),
                         Text(
                           'Analyzing Leaf Lamina & Lesions…',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 13.5,
+                            fontSize: 13,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.2,
                           ),
+                          textAlign: TextAlign.center,
                         ),
                       ],
                     ),
@@ -1250,7 +1414,7 @@ class _ScanPageState extends State<ScanPage> {
 
   Widget _buildInlineTunerOverlay() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       decoration: BoxDecoration(
         color: AppPalette.hudGlass,
         borderRadius: BorderRadius.circular(18),
@@ -1264,7 +1428,7 @@ class _ScanPageState extends State<ScanPage> {
                 'Conf',
                 style: TextStyle(
                   color: Colors.white70,
-                  fontSize: 11.5,
+                  fontSize: 11,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1281,12 +1445,12 @@ class _ScanPageState extends State<ScanPage> {
                 ),
               ),
               SizedBox(
-                width: 38,
+                width: 36,
                 child: Text(
                   '${(_confThreshold * 100).toStringAsFixed(0)}%',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 11.5,
+                    fontSize: 11,
                     fontWeight: FontWeight.w800,
                   ),
                   textAlign: TextAlign.right,
@@ -1300,7 +1464,7 @@ class _ScanPageState extends State<ScanPage> {
                 'NMS ',
                 style: TextStyle(
                   color: Colors.white70,
-                  fontSize: 11.5,
+                  fontSize: 11,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1317,12 +1481,12 @@ class _ScanPageState extends State<ScanPage> {
                 ),
               ),
               SizedBox(
-                width: 38,
+                width: 36,
                 child: Text(
                   '${(_iouThreshold * 100).toStringAsFixed(0)}%',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 11.5,
+                    fontSize: 11,
                     fontWeight: FontWeight.w800,
                   ),
                   textAlign: TextAlign.right,
@@ -1343,7 +1507,7 @@ class _ScanPageState extends State<ScanPage> {
   ) {
     final areaPct = d.areaPercentageOf(imageWidth, imageHeight);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
       decoration: BoxDecoration(
         color: AppPalette.hudGlass,
         borderRadius: BorderRadius.circular(14),
@@ -1351,16 +1515,18 @@ class _ScanPageState extends State<ScanPage> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.my_location_rounded, size: 16, color: Color(0xFFFFD600)),
-          const SizedBox(width: 8),
+          const Icon(Icons.my_location_rounded, size: 15, color: Color(0xFFFFD600)),
+          const SizedBox(width: 7),
           Expanded(
             child: Text(
-              'Lesion #${index + 1}: ${d.morphotype.label} • ${(d.confidence * 100).toStringAsFixed(1)}% conf • ${d.box.width.round()}×${d.box.height.round()}px (${areaPct.toStringAsFixed(2)}%)',
+              '#${index + 1} ${d.morphotype.label} • ${(d.confidence * 100).toStringAsFixed(1)}% • ${d.box.width.round()}×${d.box.height.round()}px (${areaPct.toStringAsFixed(2)}%)',
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 11.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           InkWell(
@@ -1385,7 +1551,7 @@ class _ScanPageState extends State<ScanPage> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
@@ -1398,7 +1564,7 @@ class _ScanPageState extends State<ScanPage> {
             label,
             style: TextStyle(
               color: active ? const Color(0xFF08100C) : Colors.white,
-              fontSize: 11,
+              fontSize: 10.8,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -1415,7 +1581,7 @@ class _ScanPageState extends State<ScanPage> {
         onTap: _showDiagnosis,
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
           decoration: BoxDecoration(
             color: const Color(0xF0101C15),
             borderRadius: BorderRadius.circular(20),
@@ -1434,7 +1600,7 @@ class _ScanPageState extends State<ScanPage> {
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(9),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: assessment.severity.color.withValues(alpha: 0.2),
                   shape: BoxShape.circle,
@@ -1444,10 +1610,10 @@ class _ScanPageState extends State<ScanPage> {
                       ? Icons.verified_rounded
                       : Icons.warning_amber_rounded,
                   color: assessment.severity.color,
-                  size: 23,
+                  size: 21,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1460,23 +1626,24 @@ class _ScanPageState extends State<ScanPage> {
                             assessment.severity.label,
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 14.5,
+                              fontSize: 13.8,
                               color: assessment.severity.color,
                             ),
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 7),
+                        const SizedBox(width: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            '${detections.length} lesions • ${assessment.affectedAreaPercentage.toStringAsFixed(1)}%',
+                            '${detections.length} • ${assessment.affectedAreaPercentage.toStringAsFixed(1)}%',
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: 9.8,
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1484,21 +1651,21 @@ class _ScanPageState extends State<ScanPage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       detections.isEmpty
-                          ? 'Clear foliar lamina • Tap for agronomic maintenance report'
-                          : 'Peak ${(assessment.maxConfidence * 100).toStringAsFixed(1)}% conf • ${assessment.stripeCount} stripe(s), ${assessment.ringSpotCount} spot(s) • Tap for protocol',
-                      style: const TextStyle(fontSize: 11.3, color: Colors.white70),
+                          ? 'Clear foliar lamina • Tap for agronomic report'
+                          : 'Peak ${(assessment.maxConfidence * 100).toStringAsFixed(1)}% • ${assessment.stripeCount} stripe(s), ${assessment.ringSpotCount} spot(s)',
+                      style: const TextStyle(fontSize: 11, color: Colors.white70),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
@@ -1506,7 +1673,7 @@ class _ScanPageState extends State<ScanPage> {
                 child: const Icon(
                   Icons.keyboard_arrow_up_rounded,
                   color: Colors.white,
-                  size: 20,
+                  size: 19,
                 ),
               ),
             ],
@@ -1516,9 +1683,21 @@ class _ScanPageState extends State<ScanPage> {
     );
   }
 
-  Widget _buildBottomActionBar(ThemeData theme, bool isDark) {
+  Widget _buildBottomActionBar(
+    ThemeData theme,
+    bool isDark,
+    ResponsiveSpec spec,
+  ) {
+    final btnPadding = EdgeInsets.symmetric(
+      horizontal: spec.isCompactWidth ? 10 : 14,
+      vertical: 13,
+    );
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      padding: EdgeInsets.symmetric(
+        horizontal: spec.horizontalPadding,
+        vertical: spec.isCompactHeight ? 8 : 11,
+      ),
       decoration: BoxDecoration(
         color: isDark ? AppPalette.darkBackground : Colors.white,
         border: Border(
@@ -1534,32 +1713,33 @@ class _ScanPageState extends State<ScanPage> {
               onPressed: _loadingModel || _detecting
                   ? null
                   : () => _pick(ImageSource.camera),
-              icon: const Icon(Icons.camera_alt_outlined, size: 20),
+              icon: const Icon(Icons.camera_alt_outlined, size: 19),
               label: const Text('Camera'),
+              style: FilledButton.styleFrom(padding: btnPadding),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: FilledButton.tonalIcon(
               onPressed: _loadingModel || _detecting
                   ? null
                   : () => _pick(ImageSource.gallery),
-              icon: const Icon(Icons.photo_library_outlined, size: 20),
+              icon: const Icon(Icons.photo_library_outlined, size: 19),
               label: const Text('Gallery'),
               style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                padding: btnPadding,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
           ),
           if (_imageBytes != null) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: 7),
             IconButton.filledTonal(
               tooltip: 'Report & Export',
               onPressed: _assessment == null ? null : _showDiagnosis,
-              icon: const Icon(Icons.assignment_outlined),
+              icon: const Icon(Icons.assignment_outlined, size: 20),
               style: IconButton.styleFrom(
-                padding: const EdgeInsets.all(13),
+                padding: EdgeInsets.all(spec.isCompactWidth ? 11 : 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
@@ -1577,9 +1757,9 @@ class _ScanPageState extends State<ScanPage> {
                   _showInlineTuner = false;
                 });
               },
-              icon: const Icon(Icons.home_outlined),
+              icon: const Icon(Icons.home_outlined, size: 20),
               style: IconButton.styleFrom(
-                padding: const EdgeInsets.all(13),
+                padding: EdgeInsets.all(spec.isCompactWidth ? 11 : 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
@@ -1599,11 +1779,12 @@ class _ScanPageState extends State<ScanPage> {
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1688,7 +1869,7 @@ class _SampleStageChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: color.withValues(alpha: 0.38)),
@@ -1701,9 +1882,9 @@ class _SampleStageChip extends StatelessWidget {
                   color: color.withValues(alpha: 0.14),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 15, color: color),
+                child: Icon(icon, size: 14, color: color),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 7),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1712,7 +1893,7 @@ class _SampleStageChip extends StatelessWidget {
                       preset.title,
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 12.5,
+                        fontSize: 12,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1720,10 +1901,12 @@ class _SampleStageChip extends StatelessWidget {
                     Text(
                       preset.stageTag,
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 10,
                         fontWeight: FontWeight.w700,
                         color: color,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -1746,7 +1929,6 @@ class _ReticleHeroPainter extends CustomPainter {
     final center = Offset(size.width * 0.5, size.height * 0.5);
     final outerRadius = math.min(size.width, size.height) * 0.48;
 
-    // Soft radial aura
     final auraPaint = Paint()
       ..shader = RadialGradient(
         colors: [
@@ -1756,7 +1938,6 @@ class _ReticleHeroPainter extends CustomPainter {
       ).createShader(Rect.fromCircle(center: center, radius: outerRadius));
     canvas.drawCircle(center, outerRadius, auraPaint);
 
-    // Outer rangefinder circle
     canvas.drawCircle(
       center,
       outerRadius * 0.92,
@@ -1766,29 +1947,24 @@ class _ReticleHeroPainter extends CustomPainter {
         ..color = AppPalette.emeraldPrimary.withValues(alpha: 0.30),
     );
 
-    // Precision corner viewfinder brackets
     final rect = Rect.fromCenter(
       center: center,
       width: size.width * 0.68,
       height: size.height * 0.68,
     );
-    const len = 14.0;
+    const len = 13.0;
     final bracketPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6
+      ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round
       ..color = AppPalette.emeraldBright;
 
-    // TL
     canvas.drawLine(Offset(rect.left, rect.top + len), rect.topLeft, bracketPaint);
     canvas.drawLine(rect.topLeft, Offset(rect.left + len, rect.top), bracketPaint);
-    // TR
     canvas.drawLine(Offset(rect.right - len, rect.top), rect.topRight, bracketPaint);
     canvas.drawLine(rect.topRight, Offset(rect.right, rect.top + len), bracketPaint);
-    // BL
     canvas.drawLine(Offset(rect.left, rect.bottom - len), rect.bottomLeft, bracketPaint);
     canvas.drawLine(rect.bottomLeft, Offset(rect.left + len, rect.bottom), bracketPaint);
-    // BR
     canvas.drawLine(Offset(rect.right - len, rect.bottom), rect.bottomRight, bracketPaint);
     canvas.drawLine(rect.bottomRight, Offset(rect.right, rect.bottom - len), bracketPaint);
   }

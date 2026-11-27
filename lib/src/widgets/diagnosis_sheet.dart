@@ -95,14 +95,17 @@ class _DiagnosisSheetState extends State<DiagnosisSheet> {
                 padding: const EdgeInsets.fromLTRB(22, 10, 14, 4),
                 child: Row(
                   children: [
-                    Text(
-                      widget.scanTitle ?? 'Clinical Foliar Report',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
+                    Expanded(
+                      child: Text(
+                        widget.scanTitle ?? 'Clinical Foliar Report',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const Spacer(),
                     IconButton(
                       tooltip: 'Close',
                       onPressed: () => Navigator.of(context).pop(),
@@ -264,42 +267,95 @@ class _DiagnosisSheetState extends State<DiagnosisSheet> {
   }
 
   Widget _buildMetricsGrid(RssiAssessment assessment, int latencyMs, bool isDark) {
-    return Row(
-      children: [
-        _ModernMetric(
-          title: 'Lesions',
-          value: '${assessment.lesionCount}',
-          icon: Icons.grain_rounded,
-          color: AppPalette.emeraldPrimary,
-          isDark: isDark,
-        ),
-        const SizedBox(width: 8),
-        _ModernMetric(
-          title: 'Peak Conf',
-          value: assessment.lesionCount > 0
-              ? '${(assessment.maxConfidence * 100).toStringAsFixed(1)}%'
-              : '100%',
-          icon: Icons.verified_outlined,
-          color: const Color(0xFF1E88E5),
-          isDark: isDark,
-        ),
-        const SizedBox(width: 8),
-        _ModernMetric(
-          title: 'Union Area',
-          value: '${assessment.affectedAreaPercentage.toStringAsFixed(1)}%',
-          icon: Icons.layers_outlined,
-          color: const Color(0xFFFB8C00),
-          isDark: isDark,
-        ),
-        const SizedBox(width: 8),
-        _ModernMetric(
-          title: 'Latency',
-          value: '${latencyMs}ms',
-          icon: Icons.bolt_rounded,
-          color: const Color(0xFF8E24AA),
-          isDark: isDark,
-        ),
-      ],
+    final peakText = assessment.lesionCount > 0
+        ? '${(assessment.maxConfidence * 100).toStringAsFixed(1)}%'
+        : '100%';
+    final areaText = '${assessment.affectedAreaPercentage.toStringAsFixed(1)}%';
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 330) {
+          return Column(
+            children: [
+              Row(
+                children: [
+                  _ModernMetric(
+                    title: 'Lesions',
+                    value: '${assessment.lesionCount}',
+                    icon: Icons.grain_rounded,
+                    color: AppPalette.emeraldPrimary,
+                    isDark: isDark,
+                  ),
+                  const SizedBox(width: 8),
+                  _ModernMetric(
+                    title: 'Peak Conf',
+                    value: peakText,
+                    icon: Icons.verified_outlined,
+                    color: const Color(0xFF1E88E5),
+                    isDark: isDark,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  _ModernMetric(
+                    title: 'Union Area',
+                    value: areaText,
+                    icon: Icons.layers_outlined,
+                    color: const Color(0xFFFB8C00),
+                    isDark: isDark,
+                  ),
+                  const SizedBox(width: 8),
+                  _ModernMetric(
+                    title: 'Latency',
+                    value: '${latencyMs}ms',
+                    icon: Icons.bolt_rounded,
+                    color: const Color(0xFF8E24AA),
+                    isDark: isDark,
+                  ),
+                ],
+              ),
+            ],
+          );
+        }
+
+        return Row(
+          children: [
+            _ModernMetric(
+              title: 'Lesions',
+              value: '${assessment.lesionCount}',
+              icon: Icons.grain_rounded,
+              color: AppPalette.emeraldPrimary,
+              isDark: isDark,
+            ),
+            const SizedBox(width: 8),
+            _ModernMetric(
+              title: 'Peak Conf',
+              value: peakText,
+              icon: Icons.verified_outlined,
+              color: const Color(0xFF1E88E5),
+              isDark: isDark,
+            ),
+            const SizedBox(width: 8),
+            _ModernMetric(
+              title: 'Union Area',
+              value: areaText,
+              icon: Icons.layers_outlined,
+              color: const Color(0xFFFB8C00),
+              isDark: isDark,
+            ),
+            const SizedBox(width: 8),
+            _ModernMetric(
+              title: 'Latency',
+              value: '${latencyMs}ms',
+              icon: Icons.bolt_rounded,
+              color: const Color(0xFF8E24AA),
+              isDark: isDark,
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -322,12 +378,16 @@ class _DiagnosisSheetState extends State<DiagnosisSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Exact Foliar Union Coverage',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              const Expanded(
+                child: Text(
+                  'Exact Foliar Union Coverage',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
+              const SizedBox(width: 8),
               Text(
                 '${assessment.affectedAreaPercentage.toStringAsFixed(1)}% of frame',
                 style: TextStyle(
@@ -443,11 +503,15 @@ class _DiagnosisSheetState extends State<DiagnosisSheet> {
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              'Agronomic Prescription & Protocol',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.2,
+            Expanded(
+              child: Text(
+                'Agronomic Prescription & Protocol',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.2,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
@@ -519,44 +583,74 @@ class _DiagnosisSheetState extends State<DiagnosisSheet> {
   }
 
   Widget _buildExportActions(RssiAssessment assessment, bool isDark) {
-    return Row(
-      children: [
-        Expanded(
-          flex: 3,
-          child: FilledButton.icon(
-            onPressed: () {
-              final text = assessment.formatReport(
-                scanTitle: widget.scanTitle,
-                fieldNote: _noteController.text,
-                inferenceTimeMs: widget.inferenceTimeMs,
-              );
-              _copyToClipboard(text, 'Clinical diagnosis report copied to clipboard.');
-            },
-            icon: const Icon(Icons.assignment_outlined, size: 18),
-            label: const Text('Copy Clinical Report'),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          flex: 2,
-          child: OutlinedButton.icon(
-            onPressed: () {
-              final json = assessment.toJsonReport(
-                scanTitle: widget.scanTitle,
-                fieldNote: _noteController.text,
-                inferenceTimeMs: widget.inferenceTimeMs,
-                detections: widget.detections,
-              );
-              _copyToClipboard(json, 'JSON CV telemetry copied to clipboard.');
-            },
-            icon: const Icon(Icons.data_object_rounded, size: 18),
-            label: const Text('Copy JSON'),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
+    void copyText() {
+      final text = assessment.formatReport(
+        scanTitle: widget.scanTitle,
+        fieldNote: _noteController.text,
+        inferenceTimeMs: widget.inferenceTimeMs,
+      );
+      _copyToClipboard(text, 'Clinical diagnosis report copied to clipboard.');
+    }
+
+    void copyJson() {
+      final json = assessment.toJsonReport(
+        scanTitle: widget.scanTitle,
+        fieldNote: _noteController.text,
+        inferenceTimeMs: widget.inferenceTimeMs,
+        detections: widget.detections,
+      );
+      _copyToClipboard(json, 'JSON CV telemetry copied to clipboard.');
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 340) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton.icon(
+                onPressed: copyText,
+                icon: const Icon(Icons.assignment_outlined, size: 18),
+                label: const Text('Copy Clinical Report'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: copyJson,
+                icon: const Icon(Icons.data_object_rounded, size: 18),
+                label: const Text('Copy JSON'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                ),
+              ),
+            ],
+          );
+        }
+
+        return Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: FilledButton.icon(
+                onPressed: copyText,
+                icon: const Icon(Icons.assignment_outlined, size: 18),
+                label: const Text('Copy Clinical Report'),
+              ),
             ),
-          ),
-        ),
-      ],
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: OutlinedButton.icon(
+                onPressed: copyJson,
+                icon: const Icon(Icons.data_object_rounded, size: 18),
+                label: const Text('Copy JSON'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

@@ -59,9 +59,14 @@ class YoloDetectorFactory {
       final simulated = SimulatedYoloDetector();
       final errStr = e.toString();
       final isWeb = errStr.contains('Web') || errStr.contains('dart:ffi');
+      final isDylibMissing = errStr.contains('DynamicLibrary') ||
+          errStr.contains('tensorflowlite_c') ||
+          errStr.contains('Failed to load dynamic library');
       final msg = isWeb
-          ? 'Web Preview: Spatial CV Simulation active (native TFLite FFI runs on Android/iOS/Desktop).'
-          : 'TFLite weights not deployed yet. Spatial CV Simulation Engine active.';
+          ? 'Web Preview: Spatial CV Simulation active (native TFLite FFI runs on mobile).'
+          : isDylibMissing
+              ? 'Desktop Preview: Spatial CV Simulation active (native TFLite C binary runs on iOS & Android).'
+              : 'TFLite weights not deployed yet. Spatial CV Simulation Engine active.';
       return DetectorInitResult(
         detector: simulated,
         isFallbackToDemo: true,

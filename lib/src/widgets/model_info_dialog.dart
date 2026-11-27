@@ -57,12 +57,21 @@ class _ModelInfoDialogState extends State<ModelInfoDialog>
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
+    final viewSize = MediaQuery.sizeOf(context);
+    final compact = viewSize.width < 390;
+
     return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: compact ? 12 : 16,
+        vertical: 18,
+      ),
       backgroundColor: isDark ? AppPalette.darkSurface : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 540, maxHeight: 650),
+        constraints: BoxConstraints(
+          maxWidth: 500,
+          maxHeight: viewSize.height * 0.86,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

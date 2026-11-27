@@ -36,14 +36,23 @@ class _HistoryDialogState extends State<HistoryDialog> {
         ? allRecords
         : allRecords.where((r) => r.assessment.severity == _filterSeverity).toList();
 
+    final viewSize = MediaQuery.sizeOf(context);
+    final compact = viewSize.width < 390;
+
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       backgroundColor: isDark ? AppPalette.darkSurface : Colors.white,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: compact ? 12 : 16,
+        vertical: 18,
+      ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 540, maxHeight: 640),
+        constraints: BoxConstraints(
+          maxWidth: 500,
+          maxHeight: viewSize.height * 0.86,
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(compact ? 14 : 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
