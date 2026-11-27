@@ -1,0 +1,11 @@
+{
+  "name": "rssi-leaf-scanner",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Mobile-first web scanner for sugarcane Red Stripe & Ring Spot Infection (YOLOv8n pipeline).",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/rssi.test.mjs"
+  }
+}

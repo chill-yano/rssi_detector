@@ -1,9 +1,9 @@
-﻿Place your exported YOLOv8n TFLite model here:
+Place exported YOLOv8n web model weights and labels here when ready:
 
-- assets/models/rssi_yolov8n.tflite
-- assets/models/labels.txt (one class label per line; e.g. "rssi")
+- assets/models/rssi_yolov8n.onnx
+- assets/models/labels.txt (one class label per line, e.g. "rssi")
 
-Recommended export (Ultralytics):
-- yolo export model=best.pt format=tflite imgsz=640 nms=True
+Recommended Ultralytics export for browser inference:
+  yolo export model=best.pt format=onnx imgsz=640 simplify=True
 
-If you export WITHOUT NMS, the app will attempt to run NMS on-device.
+Until .onnx weights are wired in, src/detector.js runs a spatial chromatic + connected-component CV fallback using the same YOLOv8 candidate & NMS contract.
