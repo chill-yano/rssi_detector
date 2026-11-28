@@ -1,141 +1,41 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-28T01:26:00+08:00",
-  "title": "Design System: RSSI Sugarcane Leaf Scanner",
+  "generatedAt": "2026-11-28T11:16:00+08:00",
+  "title": "Design System: RSSI Foliar Scanner (Botanical Liquid Glass)",
   "extensions": {
     "colorMeta": {
       "cane-emerald": {
         "role": "primary",
         "displayName": "Cane Emerald",
         "canonical": "#0f6848",
-        "tonalRamp": ["#062b1d", "#0a422d", "#0f6848", "#14865c", "#24a676", "#58c79d", "#a6e4cb", "#e6f4ec"]
+        "tonalRamp": ["#062b1d", "#0a422d", "#0f6848", "#16855c", "#24a676", "#58c79d", "#a6e4cb", "#e1f6ea"]
       },
-      "field-paper": {
+      "canopy-mist": {
         "role": "neutral",
-        "displayName": "Field Paper",
-        "canonical": "#f4f8f5",
-        "tonalRamp": ["#09110d", "#111d16", "#23382c", "#415a4d", "#749181", "#b7cabe", "#dfeae3", "#f4f8f5"]
+        "displayName": "Canopy Mist",
+        "canonical": "#ecf4ef",
+        "tonalRamp": ["#060d09", "#101c15", "#23382c", "#3b5548", "#749181", "#b7cabe", "#dce9e1", "#ecf4ef"]
       },
       "specimen-obsidian": {
         "role": "neutral",
         "displayName": "Specimen Obsidian",
         "canonical": "#070f0b",
-        "tonalRamp": ["#070f0b", "#101e16", "#1a2f23", "#243b2e", "#3d634e", "#6e947f", "#a3bdb0", "#edf5f0"]
+        "tonalRamp": ["#070f0b", "#0e1b14", "#1a2f23", "#243b2e", "#3d634e", "#6e947f", "#a5c0b2", "#edf5f0"]
       }
     },
-    "typographyMeta": {
-      "headline": { "displayName": "Headline", "purpose": "Severity diagnosis verdict inside the clinical report banner." },
-      "title": { "displayName": "Title", "purpose": "Topbar product title and specimen empty-state heading." },
-      "body": { "displayName": "Body", "purpose": "Clinical descriptions and agronomic protocol instructions (65ch max)." },
-      "label": { "displayName": "Label", "purpose": "Tabular telemetry headers, category pills, and stage controls." },
-      "code": { "displayName": "Code", "purpose": "CLI model export commands inside calibration guidance." }
-    },
-    "shadows": [
-      {
-        "name": "drag-elevated",
-        "value": "0 8px 24px rgba(9, 24, 16, 0.08)",
-        "purpose": "Active file drag-over feedback on the specimen stage."
-      }
-    ],
-    "motion": [
-      {
-        "name": "ease-out-botanical",
-        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
-        "purpose": "150ms–160ms state transitions on buttons, pills, and stage tools."
-      }
-    ],
     "breakpoints": [
-      { "name": "sm", "value": "560px" },
-      { "name": "lg", "value": "860px" }
+      { "name": "xs", "value": "360px" },
+      { "name": "lg", "value": "900px" }
     ]
   },
-  "components": [
-    {
-      "name": "Primary Capture Button",
-      "kind": "button",
-      "refersTo": "button-primary",
-      "description": "Primary field action for camera scan and report download.",
-      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/></svg><span>Scan Leaf</span></button>",
-      "css": ".ds-btn-primary { min-height: 46px; padding: 10px 16px; display: inline-flex; align-items: center; gap: 8px; border-radius: 12px; border: 1px solid transparent; background: #0f6848; color: #ffffff; font-weight: 600; font-size: 0.9375rem; cursor: pointer; transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 120ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-primary:hover { background: #0a5238; } .ds-btn-primary:focus-visible { outline: 2px solid #0f6848; outline-offset: 2px; } .ds-btn-primary:active { transform: scale(0.985); }"
-    },
-    {
-      "name": "Secondary Action Button",
-      "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "Secondary upload and JSON/CSV export action.",
-      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Upload Photo</button>",
-      "css": ".ds-btn-secondary { min-height: 46px; padding: 10px 16px; display: inline-flex; align-items: center; gap: 8px; border-radius: 12px; border: 1px solid #d5e2d9; background: #ffffff; color: #10231a; font-weight: 600; font-size: 0.9375rem; cursor: pointer; transition: border-color 160ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-secondary:hover { border-color: #9eb6a7; } .ds-btn-secondary:focus-visible { outline: 2px solid #0f6848; outline-offset: 2px; }"
-    },
-    {
-      "name": "Synthetic Sample Pill",
-      "kind": "chip",
-      "refersTo": "sample-pill",
-      "description": "One-tap synthetic leaf preset selector with semantic stage dot.",
-      "html": "<button class=\"ds-sample-pill\" type=\"button\"><span class=\"ds-dot\"></span><span>Moderate</span></button>",
-      "css": ".ds-sample-pill { min-height: 36px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; border: 1px solid #d5e2d9; background: #ffffff; color: #10231a; font-size: 0.8125rem; font-weight: 600; cursor: pointer; } .ds-sample-pill:hover { border-color: #9eb6a7; } .ds-sample-pill:focus-visible { outline: 2px solid #0f6848; outline-offset: 2px; } .ds-dot { width: 8px; height: 8px; border-radius: 50%; background: #ea580c; }"
-    },
-    {
-      "name": "Plot / Cultivar Input",
-      "kind": "input",
-      "refersTo": "panel-surface",
-      "description": "Optional field plot and sugarcane cultivar tag input.",
-      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Block C-04 · Cultivar Co 86032\" />",
-      "css": ".ds-input { min-height: 42px; padding: 8px 12px; border-radius: 12px; border: 1px solid #d5e2d9; background: #f4f8f5; color: #10231a; font-size: 0.875rem; } .ds-input:focus-visible { outline: 2px solid #0f6848; outline-offset: 2px; }"
-    },
-    {
-      "name": "Clinical Report Panel",
-      "kind": "card",
-      "refersTo": "panel-surface",
-      "description": "Flat bordered diagnosis container with hairline-divided tabular telemetry.",
-      "html": "<div class=\"ds-panel\"><div class=\"ds-sev\"><strong>Moderate RSSI</strong><span>42 Risk</span></div><div class=\"ds-row\"><span>Lesions: 5</span><span>Union Area: 4.7%</span></div></div>",
-      "css": ".ds-panel { padding: 18px; background: #ffffff; border: 1px solid #d5e2d9; border-radius: 18px; color: #10231a; } .ds-sev { padding: 14px; border-radius: 12px; background: #fdebe2; border: 1px solid #eead8c; color: #7a2608; display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; } .ds-row { margin-top: 12px; padding-top: 12px; border-top: 1px solid #d5e2d9; display: flex; gap: 16px; font-size: 0.875rem; font-weight: 700; font-variant-numeric: tabular-nums; }"
-    }
-  ],
   "narrative": {
-    "northStar": "The Field Botanist's Specimen Stage",
-    "overview": "Designed for outdoor agronomic scouting between sugarcane rows in bright tropical daylight and rapid batch review back at the extension desk. The interface splits ambient light intentionally: surrounding navigation, controls, and agronomic prescriptions rest on cool high-contrast botanical paper so text stays effortless to read in direct sun, while the leaf viewport itself locks to deep specimen obsidian so crimson vascular Red Stripes and amber-margined Ring Spots register cleanly against green chlorophyll.\n\nDensity follows Operate-mode restraint. Capture controls, synthetic calibration samples, and the interactive canvas occupy the first viewport without splash screens, page-load choreography, or modal interruptions.",
+    "northStar": "Refractive Canopy Glass + Specimen Obsidian",
+    "overview": "A sleek mobile-first liquid-glass web scanner that evaluates sugarcane foliar sickness (Chlorotic Yellowing and Black Sooty Mold) to stage RSSI infection severity from Stage 0 (Healthy) through Stage 3 (Severe RSSI).",
     "keyCharacteristics": [
-      "Daylight-legible botanical paper ground paired with a dedicated dark obsidian specimen stage.",
-      "Single workhorse sans-serif family with tabular numerals across every confidence, area, latency, and risk readout.",
-      "Flat-by-default bordered panels and hairline-divided data rows with zero nested cards.",
-      "Coarse-pointer 44px–48px touch geometry for one-handed field phone operation."
-    ],
-    "rules": [
-      {
-        "name": "The Dual-Ground Rule",
-        "body": "Never lighten the specimen stage in light mode or darken reading panels unnecessarily: the leaf lives on Specimen Obsidian (#070f0b) for lesion contrast, while clinical prose lives on high-contrast Field Paper / Crisp Lamina.",
-        "section": "colors"
-      },
-      {
-        "name": "The Tinted-Secondary Rule",
-        "body": "Secondary text on colored or dark surfaces is always tinted from the surface hue (#415a4d, #a3bdb0, #98b2a3), never neutral gray.",
-        "section": "colors"
-      },
-      {
-        "name": "The Tabular Telemetry Rule",
-        "body": "Every numeric readout—lesion counts, confidence percentages, union area, latency, risk index, and slider outputs—sets font-variant-numeric: tabular-nums so figures never jitter during live threshold tuning.",
-        "section": "typography"
-      },
-      {
-        "name": "The No-Kicker Rule",
-        "body": "Headings never carry an uppercase eyebrow or kicker label above them; the heading and its semantic container carry hierarchy directly.",
-        "section": "typography"
-      },
-      {
-        "name": "The No-Nested-Cards Rule",
-        "body": "Inside a bordered panel (.diagnosis-panel, .scouting-log), child sections divide by 1px hairlines (border-top: 1px solid var(--color-border)) rather than wrapping each item in another bordered card.",
-        "section": "elevation"
-      }
-    ],
-    "dos": [
-      "Do keep primary capture (Scan Leaf, Upload Photo) and synthetic test presets in the first viewport with zero modal gates.",
-      "Do enforce min-height: 44px on all touch controls under @media (pointer: coarse) and min-width: 0 on flex/grid containers down to 320px.",
-      "Do theme browser chrome (::selection, caret-color, scrollbars, :focus-visible) from Cane Emerald and Vein Strong tokens."
-    ],
-    "donts": [
-      "Don't place uppercase eyebrow/kicker labels above headings.",
-      "Don't nest bordered cards inside .diagnosis-panel or replace the hairline telemetry strip with a 4-card KPI box grid.",
-      "Don't use one-sided colored left border stripes on protocol items or Unicode emojis in place of 1.75px SVG icons."
+      "Refractive single-pass Liquid Glass shells with specular rim highlights over a subtle botanical light field.",
+      "Dedicated #070f0b Specimen Obsidian stage preserving crisp double-encoded Sooty Mold and Yellowing reticles.",
+      "4-Stage RSSI Infection Progression Track translating visible leaf sickness into actionable severity stages.",
+      "Bounded 320px–520px mobile app ergonomics scaling cleanly to a 1140px two-column workbench at >=900px."
     ]
   }
 }

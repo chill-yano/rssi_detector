@@ -1,11 +1,11 @@
 {
-  "name": "RSSI Sugarcane Leaf Scanner",
+  "name": "RSSI Foliar Scanner",
   "short_name": "RSSI Scan",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#F4F8F5",
+  "background_color": "#ECF4EF",
   "theme_color": "#0F6848",
-  "description": "Mobile-first web scanner for sugarcane Red Stripe & Ring Spot Infection (YOLOv8n).",
+  "description": "Mobile-first liquid-glass web scanner grading sugarcane foliar sickness (Yellowing and Sooty Mold) into RSSI infection severity stages via YOLOv8n ONNX.",
   "orientation": "any",
   "icons": [
     {

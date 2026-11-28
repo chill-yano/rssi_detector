@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Mobile-first web scanner for sugarcane Red Stripe and Ring Spot Infection (RSSI) using YOLOv8n-compatible computer vision.">
-  <meta name="theme-color" content="#F4F8F5" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#09110D" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Mobile-first liquid-glass web scanner that grades sugarcane foliar sickness (Yellowing and Sooty Mold) into RSSI infection severity stages using fine-tuned YOLOv8n ONNX.">
+  <meta name="theme-color" content="#ECF4EF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#060D09" media="(prefers-color-scheme: dark)">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="RSSI Scan">
 
-  <title>RSSI Leaf Scanner — Sugarcane Foliar Vision</title>
+  <title>RSSI Foliar Scanner — Sugarcane Leaf Sickness &amp; Infection Staging</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.mjs" crossorigin>
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
   <link rel="manifest" href="manifest.json">
@@ -26,7 +28,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="topbar-inner">
+    <div class="topbar-inner glass-shell">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -35,28 +37,39 @@
           </svg>
         </span>
         <div class="brand-copy">
-          <h1 class="brand-title">RSSI Leaf Scanner</h1>
-          <p class="engine-status" id="engine-status">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span>Spatial CV Fallback · YOLOv8n Pipeline</span>
+          <h1 class="brand-title">RSSI Foliar Scanner</h1>
+          <p class="engine-status" id="engine-status" data-mode="loading">
+            <span class="status-dot" id="topbar-status-dot" data-mode="loading" aria-hidden="true"></span>
+            <span id="topbar-status-label">Loading YOLOv8n ONNX…</span>
           </p>
         </div>
       </div>
 
-      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle sun and shade theme" title="Switch light or dark theme">
-        <svg class="icon-sun" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"/>
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-        </svg>
-        <svg class="icon-moon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
-        </svg>
-      </button>
+      <div class="topbar-actions">
+        <button type="button" class="topbar-model-btn" id="btn-model-drawer" aria-expanded="false" aria-controls="calibration-drawer" title="Calibrate YOLOv8n sensitivity, Deep Scan TTA, and weights">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="3"/>
+            <rect x="9" y="9" width="6" height="6" rx="1"/>
+            <path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/>
+          </svg>
+          <span class="topbar-model-label">Tune</span>
+        </button>
+
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle daylight and shade theme" title="Switch daylight or shade glass theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+      </div>
     </div>
   </header>
 
   <main class="workbench">
-    <section class="stage-column" aria-label="Leaf capture and inspection">
+    <section class="stage-column" aria-label="Leaf sickness capture and inspection">
       <div class="capture-bar">
         <button type="button" class="btn btn-primary" id="btn-camera">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -66,7 +79,7 @@
           <span>Scan Leaf</span>
         </button>
 
-        <button type="button" class="btn btn-secondary" id="btn-upload">
+        <button type="button" class="btn btn-secondary btn-glass-top" id="btn-upload">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
             <polyline points="17 8 12 3 7 8"/>
@@ -79,72 +92,81 @@
         <input id="file-input" type="file" accept="image/*" hidden>
       </div>
 
-      <div class="sample-strip" role="group" aria-label="Synthetic test samples">
-        <span class="sample-label">Synthetic samples:</span>
-        <div class="sample-pills" id="sample-pills">
-          <button type="button" class="sample-pill" data-preset="healthy">
-            <span class="pill-dot dot-healthy" aria-hidden="true"></span>
-            <span>Healthy</span>
-          </button>
-          <button type="button" class="sample-pill" data-preset="mild">
-            <span class="pill-dot dot-mild" aria-hidden="true"></span>
-            <span>Mild RSSI</span>
-          </button>
-          <button type="button" class="sample-pill" data-preset="moderate">
-            <span class="pill-dot dot-moderate" aria-hidden="true"></span>
-            <span>Moderate</span>
-          </button>
-          <button type="button" class="sample-pill" data-preset="severe">
-            <span class="pill-dot dot-severe" aria-hidden="true"></span>
-            <span>Severe</span>
-          </button>
-        </div>
-      </div>
-
       <div class="specimen-stage" id="specimen-stage">
-        <!-- Empty state before first scan -->
-        <div class="stage-empty" id="stage-empty">
-          <div class="reticle-frame" aria-hidden="true">
+        <!-- Interactive scanner-first empty viewfinder -->
+        <div class="stage-empty" id="stage-empty" role="button" tabindex="0" aria-label="Tap to scan sugarcane leaf sickness with your camera">
+          <div class="reticle-orb" aria-hidden="true">
             <svg viewBox="0 0 88 88" width="68" height="68" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M8 24V12a4 4 0 0 1 4-4h12M64 8h12a4 4 0 0 1 4 4v12M80 64v12a4 4 0 0 1-4 4H64M24 80H12a4 4 0 0 1-4-4V64" stroke="var(--stage-accent)"/>
               <path d="M35 58c0-11 7-23 21-28-2 15-10 26-21 28Z"/>
               <path d="M31 62c4-5 11-11 19-16"/>
             </svg>
           </div>
-          <h2 class="stage-empty-title">Frame a Sugarcane Leaf Blade</h2>
+          <h2 class="stage-empty-title">Scan Sugarcane Leaf Sickness</h2>
           <p class="stage-empty-copy">
-            Hold the camera 15–20 cm parallel to the central midrib in even daylight, drop or paste an image here, or tap a synthetic sample above to inspect vascular Red Stripes and Ring Spots.
+            Hold 15–20 cm parallel to the leaf blade in daylight or upload a photo. Foliar yellowing and sooty mold are graded into RSSI infection stages on-device.
           </p>
         </div>
 
-        <!-- Inline desktop/mobile live video camera stream when getUserMedia is used -->
+        <!-- Inline mobile/desktop live camera viewfinder with leaf framing reticle -->
         <div class="camera-live" id="camera-live" hidden>
-          <video id="camera-video" autoplay playsinline muted></video>
+          <div class="camera-viewport" id="camera-viewport">
+            <video id="camera-video" autoplay playsinline muted></video>
+            <div class="camera-hud" aria-hidden="true">
+              <span class="camera-hud-pill">Align leaf midrib · 15–20 cm</span>
+            </div>
+            <div class="camera-reticle" aria-hidden="true">
+              <svg viewBox="0 0 240 320" preserveAspectRatio="none" fill="none">
+                <path d="M24 62V28a8 8 0 0 1 8-8h34M174 20h34a8 8 0 0 1 8 8v34M216 258v34a8 8 0 0 1-8 8h-34M66 300H32a8 8 0 0 1-8-8v-34" stroke="var(--stage-accent)" stroke-width="2.25" stroke-linecap="round"/>
+                <line x1="120" y1="44" x2="120" y2="276" stroke="rgba(237, 245, 240, 0.34)" stroke-width="1.25" stroke-dasharray="6 6"/>
+              </svg>
+            </div>
+          </div>
           <div class="camera-live-bar">
-            <button type="button" class="btn btn-primary" id="btn-shutter">Capture Frame</button>
             <button type="button" class="btn btn-stage-ghost" id="btn-camera-cancel">Cancel</button>
+            <button type="button" class="btn btn-primary camera-shutter-btn" id="btn-shutter">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <circle cx="12" cy="12" r="4"/>
+              </svg>
+              <span>Capture Leaf</span>
+            </button>
+            <button type="button" class="btn-stage-icon" id="btn-camera-torch" aria-pressed="false" aria-label="Toggle camera flashlight" title="Toggle flashlight" hidden>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+            </button>
+            <button type="button" class="btn-stage-icon" id="btn-camera-flip" aria-label="Switch front and rear camera" title="Switch camera">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"/>
+                <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>
+              </svg>
+            </button>
           </div>
         </div>
 
         <!-- Active Canvas Specimen View -->
         <div class="canvas-wrap" id="canvas-wrap" hidden>
           <div class="stage-toolbar">
-            <span class="stage-source-tag" id="stage-source-tag">Sample</span>
+            <div class="stage-meta-group">
+              <span class="stage-source-tag" id="stage-source-tag">Camera</span>
+              <a href="#diagnosis-panel" class="stage-verdict-pill" id="stage-verdict-pill" data-severity="healthy" hidden></a>
+            </div>
             <div class="stage-tools">
-              <button type="button" class="stage-tool-btn is-active" id="toggle-boxes" aria-pressed="true" title="Toggle bounding boxes">
+              <button type="button" class="stage-tool-btn is-active" id="toggle-boxes" aria-pressed="true" title="Toggle sickness reticles">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
                 </svg>
                 <span>Boxes</span>
               </button>
-              <button type="button" class="stage-tool-btn is-active" id="toggle-labels" aria-pressed="true" title="Toggle confidence tags">
+              <button type="button" class="stage-tool-btn is-active" id="toggle-labels" aria-pressed="true" title="Toggle sickness confidence tags">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 2H2v10l9.29 9.29a1 1 0 0 0 1.42 0l8.58-8.58a1 1 0 0 0 0-1.42L12 2Z"/>
                   <circle cx="7" cy="7" r="1.2"/>
                 </svg>
-                <span>Labels</span>
+                <span>Tags</span>
               </button>
-              <button type="button" class="stage-tool-btn" id="toggle-calibrate" aria-expanded="false" aria-controls="calibration-drawer" title="Adjust confidence and NMS thresholds">
+              <button type="button" class="stage-tool-btn" id="toggle-calibrate" aria-expanded="false" aria-controls="calibration-drawer" title="Calibrate thresholds and Deep Scan TTA">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
                   <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
@@ -163,97 +185,176 @@
           </div>
 
           <div class="canvas-viewport">
-            <canvas id="leaf-canvas" aria-label="Annotated sugarcane leaf specimen"></canvas>
+            <canvas id="leaf-canvas" aria-label="Annotated sugarcane leaf sickness specimen"></canvas>
           </div>
 
           <div class="lesion-inspector" id="lesion-inspector" hidden></div>
-          <div class="lesion-strip" id="lesion-strip" role="list" aria-label="Detected lesions" hidden></div>
+          <div class="lesion-strip" id="lesion-strip" role="list" aria-label="Detected foliar sickness zones" hidden></div>
         </div>
       </div>
 
-      <!-- Inline Progressive Disclosure Calibration Panel -->
-      <div class="calibration-panel" id="calibration-drawer" hidden>
-        <div class="calibration-header">
-          <h3 class="calibration-title">Detection Calibration</h3>
-          <div class="preset-group" role="group" aria-label="Calibration presets">
-            <button type="button" class="chip-btn" data-conf="0.18" data-iou="0.55">High Recall</button>
-            <button type="button" class="chip-btn is-active" data-conf="0.25" data-iou="0.45">Balanced</button>
-            <button type="button" class="chip-btn" data-conf="0.50" data-iou="0.35">Strict</button>
+      <!-- Liquid Glass Calibration & Fine-Tuned YOLOv8n Controls -->
+      <div class="calibration-panel glass-shell" id="calibration-drawer" hidden>
+        <div class="calibration-section">
+          <div class="calibration-header">
+            <h3 class="calibration-title">Sickness Sensitivity &amp; Fusion</h3>
+            <div class="preset-group" role="group" aria-label="Calibration presets">
+              <button type="button" class="chip-btn" data-conf="0.18" data-iou="0.55">High Recall</button>
+              <button type="button" class="chip-btn is-active" data-conf="0.25" data-iou="0.45">Balanced</button>
+              <button type="button" class="chip-btn" data-conf="0.50" data-iou="0.35">Strict</button>
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <label for="conf-slider">Confidence floor</label>
+            <input id="conf-slider" type="range" min="0.05" max="0.95" step="0.01" value="0.25">
+            <output id="conf-output" for="conf-slider">25%</output>
+          </div>
+
+          <div class="slider-row">
+            <label for="iou-slider">WBF overlap (IoU)</label>
+            <input id="iou-slider" type="range" min="0.10" max="0.90" step="0.01" value="0.45">
+            <output id="iou-output" for="iou-slider">45%</output>
+          </div>
+
+          <div class="tta-row">
+            <div class="tta-copy">
+              <span class="tta-label">Deep Scan (2× Flip TTA + WBF)</span>
+              <span class="tta-sub">Fuses mirrored YOLOv8n passes to boost subtle mold &amp; early chlorosis recall.</span>
+            </div>
+            <button type="button" class="chip-btn tta-toggle-btn" id="toggle-deep-scan" aria-pressed="false">Off</button>
           </div>
         </div>
 
-        <div class="slider-row">
-          <label for="conf-slider">Confidence threshold</label>
-          <input id="conf-slider" type="range" min="0.05" max="0.95" step="0.01" value="0.25">
-          <output id="conf-output" for="conf-slider">25%</output>
-        </div>
+        <div class="engine-section">
+          <div class="calibration-header">
+            <h3 class="calibration-title">YOLOv8n Neural Engine</h3>
+            <span class="engine-badge" id="drawer-engine-badge" data-mode="loading">
+              <span class="status-dot" id="drawer-engine-dot" data-mode="loading" aria-hidden="true"></span>
+              <span id="drawer-engine-label">Loading YOLOv8n ONNX…</span>
+            </span>
+          </div>
 
-        <div class="slider-row">
-          <label for="iou-slider">NMS IoU overlap</label>
-          <input id="iou-slider" type="range" min="0.10" max="0.90" step="0.01" value="0.45">
-          <output id="iou-output" for="iou-slider">45%</output>
-        </div>
+          <p class="engine-meta" id="onnx-meta">Initializing bundled YOLOv8n ONNX weights (640×640 WASM SIMD)…</p>
 
-        <p class="calibration-note">
-          Re-filters cached YOLOv8n-format candidate proposals immediately. Export trained weights with <code>yolo export model=best.pt format=onnx imgsz=640</code> when ready for neural inference.
-        </p>
+          <details class="engine-override">
+            <summary class="engine-override-summary">Load fine-tuned .onnx override or Colab GPU tunnel</summary>
+            <div class="engine-override-body">
+              <div class="onnx-bar">
+                <button type="button" class="btn btn-secondary btn-sm-touch" id="btn-load-onnx">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                  <span id="btn-load-onnx-label">Override .onnx Weights</span>
+                </button>
+                <button type="button" class="btn btn-ghost-danger btn-sm-touch" id="btn-clear-onnx" hidden>Reset to Bundled</button>
+                <input id="onnx-input" type="file" accept=".onnx,application/octet-stream" hidden>
+              </div>
+
+              <div class="tunnel-group">
+                <label class="drawer-field-label" for="colab-url">Google Colab GPU tunnel URL (optional)</label>
+                <div class="tunnel-row">
+                  <input id="colab-url" type="url" inputmode="url" placeholder="https://xxxx.trycloudflare.com" autocomplete="off" spellcheck="false">
+                  <button type="button" class="btn btn-secondary btn-sm-touch" id="btn-colab-connect">Connect</button>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
       </div>
 
-      <p class="status-toast" id="status-toast" role="status" aria-live="polite" hidden></p>
+      <p class="status-toast glass-shell" id="status-toast" role="status" aria-live="polite" hidden></p>
     </section>
 
-    <section class="report-column" aria-label="Diagnosis and agronomic protocol">
+    <section class="report-column" aria-label="RSSI infection severity and agronomic protocol">
       <!-- Waiting state before a leaf is scanned -->
-      <div class="report-placeholder" id="report-placeholder">
-        <h2 class="placeholder-title">Clinical Foliar Report</h2>
+      <div class="report-placeholder glass-shell" id="report-placeholder">
+        <h2 class="placeholder-title">Foliar Sickness → RSSI Severity</h2>
         <p class="placeholder-copy">
-          Scan a leaf or select one of the synthetic presets to compute exact lesion union coverage, Red Stripe vs. Ring Spot morphotypes, and stage-specific field management actions.
+          Because RSSI colonies feed beneath the leaf sheath and midrib, visible sugarcane leaf sicknesses—chlorotic yellowing and honeydew sooty mold—grade infection severity directly:
         </p>
         <dl class="staging-legend">
           <div>
-            <dt><span class="pill-dot dot-healthy" aria-hidden="true"></span>Healthy</dt>
-            <dd>0 lesions · routine 10–14 day scouting</dd>
+            <dt><span class="pill-dot dot-healthy" aria-hidden="true"></span>Stage 0 · Healthy Leaf</dt>
+            <dd>Clear green lamina · no RSSI infection</dd>
           </div>
           <div>
-            <dt><span class="pill-dot dot-mild" aria-hidden="true"></span>Mild RSSI</dt>
-            <dd>1–3 lesions (&lt;6% lamina) · tool sanitation &amp; N check</dd>
+            <dt><span class="pill-dot dot-mild" aria-hidden="true"></span>Stage 1 · Early RSSI</dt>
+            <dd>Leaf yellowing sickness · check abaxial midrib</dd>
           </div>
           <div>
-            <dt><span class="pill-dot dot-moderate" aria-hidden="true"></span>Moderate RSSI</dt>
-            <dd>4–8 lesions (&lt;20% lamina) · protective copper/fungicide</dd>
+            <dt><span class="pill-dot dot-moderate" aria-hidden="true"></span>Stage 2 · Moderate RSSI</dt>
+            <dd>Black sooty mold sickness · active feeding</dd>
           </div>
           <div>
-            <dt><span class="pill-dot dot-severe" aria-hidden="true"></span>Severe RSSI</dt>
-            <dd>&gt;8 lesions or coalescing necrosis · rogueing &amp; quarantine</dd>
+            <dt><span class="pill-dot dot-severe" aria-hidden="true"></span>Stage 3 · Severe RSSI</dt>
+            <dd>Yellowing + Sooty Mold · urgent knockdown</dd>
           </div>
         </dl>
       </div>
 
-      <!-- Active Diagnosis & Protocol Panel -->
-      <article class="diagnosis-panel" id="diagnosis-panel" hidden>
+      <!-- Active RSSI Infection Severity & Protocol Panel -->
+      <article class="diagnosis-panel glass-shell" id="diagnosis-panel" hidden>
         <div class="severity-banner" id="severity-banner" data-severity="healthy">
           <div class="severity-main">
-            <h2 class="severity-heading" id="severity-heading">Healthy (No Infection)</h2>
+            <div class="severity-chip-row">
+              <span class="severity-stage-pill" id="severity-stage-pill">Stage 0</span>
+              <span class="severity-sickness-profile" id="severity-sickness-profile">No Foliar Sickness Detected</span>
+            </div>
+            <h2 class="severity-heading" id="severity-heading">Healthy Leaf · No RSSI</h2>
             <p class="severity-desc" id="severity-desc"></p>
           </div>
-          <div class="risk-readout" aria-label="Composite epidemiological risk index">
+          <div class="risk-readout" aria-label="RSSI infection severity index">
             <span class="risk-number" id="risk-number">0</span>
-            <span class="risk-unit">Risk / 100</span>
+            <span class="risk-unit">Severity / 100</span>
           </div>
+        </div>
+
+        <!-- 4-Stage RSSI Infection Progression Track -->
+        <div class="stage-progression">
+          <ol class="stage-track" id="stage-track" aria-label="RSSI infection stage progression">
+            <li class="stage-step is-current" data-step="0">
+              <span class="stage-step-bar" aria-hidden="true"></span>
+              <span class="stage-step-name">Healthy</span>
+              <span class="stage-step-cue">Clear</span>
+            </li>
+            <li class="stage-step" data-step="1">
+              <span class="stage-step-bar" aria-hidden="true"></span>
+              <span class="stage-step-name">Early RSSI</span>
+              <span class="stage-step-cue">Yellowing</span>
+            </li>
+            <li class="stage-step" data-step="2">
+              <span class="stage-step-bar" aria-hidden="true"></span>
+              <span class="stage-step-name">Moderate</span>
+              <span class="stage-step-cue">Sooty Mold</span>
+            </li>
+            <li class="stage-step" data-step="3">
+              <span class="stage-step-bar" aria-hidden="true"></span>
+              <span class="stage-step-name">Severe</span>
+              <span class="stage-step-cue">Compound</span>
+            </li>
+          </ol>
+          <p class="staging-rationale" id="staging-rationale"></p>
         </div>
 
         <dl class="telemetry-strip">
           <div class="telemetry-cell">
-            <dt>Lesions</dt>
-            <dd id="stat-lesions">0</dd>
+            <dt>RSSI Stage</dt>
+            <dd id="stat-stage">Stage 0</dd>
           </div>
           <div class="telemetry-cell">
-            <dt>Union Area</dt>
+            <dt>Yellowing</dt>
+            <dd id="stat-yellowing">0</dd>
+          </div>
+          <div class="telemetry-cell">
+            <dt>Sooty Mold</dt>
+            <dd id="stat-sooty">0</dd>
+          </div>
+          <div class="telemetry-cell">
+            <dt>Sick Lamina</dt>
             <dd id="stat-area">0.0%</dd>
-          </div>
-          <div class="telemetry-cell">
-            <dt>Morphotypes</dt>
-            <dd id="stat-morph">0S · 0R</dd>
           </div>
           <div class="telemetry-cell">
             <dt>Peak Conf</dt>
@@ -267,11 +368,11 @@
 
         <div class="field-note-group">
           <label for="field-note">Plot / Cultivar tag (optional)</label>
-          <input id="field-note" type="text" placeholder="e.g. Block C-04 · Cultivar Co 86032 · Row 12" autocomplete="off">
+          <input id="field-note" type="text" placeholder="e.g. Block C-04 · Phil 2006-2289 · Row 12" autocomplete="off">
         </div>
 
         <div class="protocol-section">
-          <h3 class="section-heading">Agronomic Protocol</h3>
+          <h3 class="section-heading">Agronomic Response Protocol</h3>
           <ul class="protocol-list" id="protocol-list"></ul>
         </div>
 
@@ -290,7 +391,7 @@
       </article>
 
       <!-- Inline Collapsible Session Scouting Log -->
-      <details class="scouting-log" id="scouting-log">
+      <details class="scouting-log glass-shell" id="scouting-log">
         <summary class="scouting-summary">
           <span>Session Scouting Log (<span id="log-count">0</span>)</span>
           <span class="scouting-incidence" id="log-incidence">No scans yet</span>
