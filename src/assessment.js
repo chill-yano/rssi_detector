@@ -1,4 +1,17 @@
 export const SEVERITY_META = {
+  no_leaf: {
+    id: 'no_leaf',
+    stage: null,
+    stageTag: 'No Leaf',
+    badgeText: 'No Leaf Detected',
+    label: 'Please Scan a Sugarcane Leaf',
+    shortLabel: 'No Leaf',
+    description:
+      'We could not spot a sugarcane leaf in this photo. Fill most of the frame with a single green or yellowing sugarcane leaf blade in clear daylight (15–20 cm away).',
+    lowLightDescription:
+      'This photo is too dark to see a sugarcane leaf clearly. Move into brighter daylight or turn on the camera flashlight and frame one leaf blade.',
+    firstStep: '',
+  },
   healthy: {
     id: 'healthy',
     stage: 0,
@@ -239,10 +252,40 @@ function buildPlainSpotSummary(yellowingCount, sootyMoldCount) {
  * Maps sugarcane leaf sickness detections (`0: sooty_mold`, `1: yellowing`)
  * into 4 plain-English RSSI infection stages (`healthy`, `mild`, `moderate`, `severe`).
  */
-export function evaluateAssessment(detections, imageWidth, imageHeight) {
+export function evaluateAssessment(
+  detections,
+  imageWidth,
+  imageHeight,
+  { isLeaf = true, leafReason = 'ok' } = {},
+) {
+  if (isLeaf === false) {
+    const base = SEVERITY_META.no_leaf;
+    const isDark = leafReason === 'too_dark';
+    const sev = isDark ? { ...base, description: base.lowLightDescription } : base;
+    return {
+      isLeaf: false,
+      leafReason,
+      severity: sev,
+      stageIndex: -1,
+      spotSummary: isDark ? 'Photo is too dark' : 'Not a sugarcane leaf',
+      lesionCount: 0,
+      sootyMoldCount: 0,
+      yellowingCount: 0,
+      sootyMoldAreaPct: 0,
+      yellowingAreaPct: 0,
+      affectedAreaPct: 0,
+      maxConfidence: 0,
+      avgConfidence: 0,
+      riskIndex: 0,
+      actions: [],
+    };
+  }
+
   if (!detections || detections.length === 0) {
     const sev = SEVERITY_META.healthy;
     return {
+      isLeaf: true,
+      leafReason: 'ok',
       severity: sev,
       stageIndex: 0,
       spotSummary: 'No problem spots found',
@@ -305,7 +348,7 @@ export function evaluateAssessment(detections, imageWidth, imageHeight) {
     severityKey = 'severe';
   } else if (
     sootyMoldCount > 0 &&
-    (sootyMoldAreaPct >= 22.0 || affectedAreaPct >= 25.0 || sootyMoldCount > 8)
+    ((sootyMoldAreaPct >= 28.0 && maxConf >= 0.68) || sootyMoldCount >= 8)
   ) {
     severityKey = 'severe';
   } else if (sootyMoldCount > 0) {
@@ -342,6 +385,8 @@ export function evaluateAssessment(detections, imageWidth, imageHeight) {
   const severity = SEVERITY_META[severityKey];
 
   return {
+    isLeaf: true,
+    leafReason: 'ok',
     severity,
     stageIndex: severity.stage,
     spotSummary: buildPlainSpotSummary(yellowingCount, sootyMoldCount),

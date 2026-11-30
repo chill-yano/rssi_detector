@@ -16,8 +16,8 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
   <link rel="alternate icon" type="image/png" href="favicon.png?v=3">
   <link rel="apple-touch-icon" href="icons/Icon-192.png?v=3">
-  <link rel="manifest" href="manifest.json?v=6">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="manifest" href="manifest.json?v=7">
+  <link rel="stylesheet" href="styles.css?v=7">
   <script>
     (function () {
       try {
@@ -307,6 +307,25 @@
             <polyline points="6 9 12 15 18 9"/>
           </svg>
         </button>
+
+        <!-- Shown ONLY when photo does not contain a sugarcane leaf -->
+        <div class="no-leaf-actions" id="no-leaf-actions" hidden>
+          <button type="button" class="btn btn-primary btn-retry" id="btn-retry-camera">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/>
+              <circle cx="12" cy="13" r="3"/>
+            </svg>
+            <span>Scan a Leaf</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-retry" id="btn-retry-upload">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+            <span>Choose Photo</span>
+          </button>
+        </div>
       </div>
 
       <div class="sheet-more" id="sheet-more" hidden>
@@ -383,6 +402,6 @@
 
   <p class="status-toast" id="status-toast" role="status" aria-live="polite" hidden></p>
 
-  <script type="module" src="src/app.js?v=6"></script>
+  <script type="module" src="src/app.js?v=7"></script>
 </body>
 </html>
