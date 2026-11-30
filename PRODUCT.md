@@ -1,16 +1,9 @@
-# Product Context: RSSI Foliar Scanner
+# Product Context: RSSI Check
 
 ## Summary
-A sleek, mobile-first Liquid Glass web application that assesses **sugarcane leaf sickness**—specifically **Chlorotic Leaf Yellowing** (`1: yellowing`) and **Black Sooty Mold** (`0: sooty_mold`)—and grades the leaf into **4 clinical RSSI (*Red-Striped Soft Scale Insect*) Infection Severity Stages**.
+A mobile-first web scanner that helps farmers, students, and everyday growers check sugarcane leaves for **RSSI (*Red-Striped Soft Scale Insect*)** risk using plain, beginner-friendly language and immediate same-screen results.
 
-## Why Leaf Sickness → RSSI Infection Severity
-Because direct macro image datasets of hidden soft scale colonies on sugarcane undersides are scarce, this application leverages robust foliar pathology datasets (chlorotic yellowing + honeydew-induced sooty mold + healthy foliage) to stage RSSI infection severity reliably in the field:
-- **Stage 0 · Healthy Leaf (`No RSSI`)**: Clear green lamina; zero foliar sickness zones detected.
-- **Stage 1 · Early RSSI Infection (`Foliar Yellowing`)**: Chlorotic yellowing on the leaf blade without black mold—early sap-feeding stress; prompts inspecting the abaxial midrib for pioneer nymphs.
-- **Stage 2 · Moderate RSSI Infection (`Active Sooty Mold`)**: Black sooty mold growing on honeydew exudates—confirms established, actively feeding RSSI colonies.
-- **Stage 3 · Severe RSSI Infection (`Compound Sooty Mold + Yellowing` or `Heavy Encrustation`)**: Co-occurring foliar yellowing and black sooty mold (or `>=22%` mold encrustation)—advanced infestation impairing photosynthesis and cane sucrose.
-
-## Core Mechanism
-1. **Scanner-First Mobile Capture:** Launch the live `3:4` mobile reticle viewfinder (with continuous autofocus, torch, and lens flip on HTTPS/`localhost`, or instant native rear camera sheet over LAN HTTP) or upload/drop a field photo with automatic EXIF orientation handling.
-2. **Fine-Tuned YOLOv8n + WBF + Deep Scan TTA:** Runs bundled YOLOv8n ONNX (`assets/models/rssi_yolov8n.onnx`) in `onnxruntime-web` WASM SIMD with foliar-chroma candidate calibration, tight chlorosis box refinement, class-aware Weighted Box Fusion (`WBF`), and optional **2× Horizontal-Flip Test-Time Augmentation (`Deep Scan`)**—backed up by `colab/finetune_rssi_yolov8n.ipynb` for Phase-2 GPU fine-tuning.
-3. **4-Stage Severity Grading & Export:** Displays the RSSI Infection Stage banner, 4-step progression bar, staging rationale, exact 2D union sick-lamina coverage, agronomic response protocol, and `.txt`, `.json`, and `.csv` session exports.
+## How It Works
+1. **Snap or Choose a Leaf Photo:** Designed for one-handed phone use (`100dvh` mobile screen).
+2. **Immediate Same-Screen Pop-Up Result:** Grades leaf yellowing and black sooty mold into four clear levels (**Healthy**, **Early Signs of RSSI**, **Likely RSSI Infection**, **High RSSI Risk**) right below the photo without scrolling, while rejecting human hands/fingers holding the leaf.
+3. **How to Prevent & Stop Spread:** Expands on tap or swipe to show practical steps anyone can follow to stop RSSI from spreading across rows.

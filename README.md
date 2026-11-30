@@ -1,35 +1,20 @@
-# RSSI Foliar Scanner — Sugarcane Leaf Sickness & Infection Staging
+# RSSI Check — Mobile Sugarcane Leaf Scanner
 
-Sleek, mobile-first **Liquid Glass** web application that detects **sugarcane leaf sickness** (**Chlorotic Yellowing** and **Black Sooty Mold**) on-device via **YOLOv8n ONNX** and translates visible foliar pathology into **4 clinical RSSI (*Red-Striped Soft Scale Insect*) Infection Stages**:
+A mobile-first web scanner that checks sugarcane leaves for **leaf yellowing** and **black powdery mold (sooty mold)** to spot **RSSI (*Red-Striped Soft Scale Insect*)** infection early and show clear, beginner-friendly steps to prevent and stop spread.
 
-| Stage | RSSI Severity Verdict | Foliar Sickness Signature |
-| :--- | :--- | :--- |
-| **Stage 0** | **Healthy Leaf · No RSSI** | Clear green lamina; zero foliar sickness zones |
-| **Stage 1** | **Early RSSI Infection** | Chlorotic leaf yellowing without sooty mold (early sap-feeding stress) |
-| **Stage 2** | **Moderate RSSI Infection** | Active black sooty mold colonizing honeydew exudates |
-| **Stage 3** | **Severe RSSI Infection** | Compound Sooty Mold + Yellowing (or `>=22%` coalescing mold crust) |
-
----
-
-## YOLOv8n Fine-Tuning & Calibration
-
-1. **On-Device Calibration (`src/detector.js`):**
-   - **Foliar Chroma Verification & Tight Chlorosis Snap:** Suppresses non-foliar background false positives, boosts recall on leaf-backed `sooty_mold` lesions, and tightens Phase-1 whole-frame `yellowing` boxes around actual chlorotic lamina.
-   - **Class-Aware Weighted Box Fusion (`WBF`) + `Deep Scan (2× Flip TTA)`:** Blends overlapping anchor proposals smoothly and offers a 1-tap mirrored 2-pass Test-Time Augmentation mode in WebAssembly SIMD.
-2. **Colab Phase-2 GPU Fine-Tuning (`colab/finetune_rssi_yolov8n.ipynb`):**
-   - Upload [`colab/finetune_rssi_yolov8n.ipynb`](colab/finetune_rssi_yolov8n.ipynb) to Google Colab (`Runtime → Run all`) to fine-tune your Drive `best.pt` with tight HSV/ExG chlorotic leaf labels, 300 feathered `sooty_mold + yellowing` co-occurrence pairs, `AdamW` cosine annealing (`erasing=0.0`, `box=8.5`, `cls=0.75`, `degrees=15`, `flipud=0.5`), validation F1 threshold calibration, and automatic `rssi_yolov8n.onnx` export.
-
----
+## Key Features
+- **Single-Screen Mobile Pop-Up Results:** After scanning or choosing a leaf photo, the photo resizes cleanly into the upper half of the phone screen while a **Result Pop-Up Sheet** opens immediately below on the same screen—no hidden results off-screen, and expandable on tap/swipe for full prevention steps.
+- **Plain, Non-Expert Language:** Clear stages (**Healthy**, **Early Signs of RSSI**, **Likely RSSI Infection**, **High RSSI Risk**) paired with practical **"How to Prevent & Stop Spread"** checklists.
+- **Hand-Safe YOLOv8n Leaf Refiner (`src/detector.js`):** Runs bundled YOLOv8n ONNX (`assets/models/rssi_yolov8n.onnx`) on-device in WebAssembly SIMD with YCrCb human-skin rejection and connected-component leaf snapping so fingers holding leaves are never boxed as leaf yellowing.
+- **Expanded Multi-Dataset Training Pipeline (`colab/finetune_rssi_yolov8n.ipynb`):** Harvests 6 Roboflow Universe & Kaggle sugarcane repositories (`3,500–5,500+` field images) with perceptual `dHash` deduplication, skin-safe auto-annotation, non-RSSI hard negatives, and 400 co-occurrence pairs.
 
 ## Running Locally
 
 ```bash
-# With Node.js:
+# Node.js:
 npm start
 npm test
 
-# Or with Python 3:
+# Or Python 3:
 python3 -m http.server 8080 --bind 0.0.0.0
 ```
-
-Open `http://localhost:8080` on desktop or `http://<LAN-IP>:8080` on your mobile browser.

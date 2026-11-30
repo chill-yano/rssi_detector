@@ -1,13 +1,14 @@
-const SHELL_CACHE = 'rssi-shell-v2';
-const HEAVY_CACHE = 'rssi-heavy-v1';
+const SHELL_CACHE = 'rssi-shell-v6';
+const HEAVY_CACHE = 'rssi-heavy-v2';
 
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css',
-  './manifest.json',
-  './favicon.png',
-  './src/app.js',
+  './styles.css?v=6',
+  './manifest.json?v=6',
+  './favicon.svg?v=3',
+  './favicon.png?v=3',
+  './src/app.js?v=6',
   './src/detector.js',
   './src/assessment.js',
   './assets/models/labels.txt',
@@ -42,7 +43,7 @@ function isHeavyImmutableAsset(url) {
   if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('onnxruntime-web@1.20.1')) {
     return true;
   }
-  return /\.(onnx|wasm|png|ico)$/i.test(url.pathname);
+  return /\.(onnx|wasm)$/i.test(url.pathname);
 }
 
 self.addEventListener('fetch', (event) => {
@@ -73,19 +74,14 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
-            caches
-              .open(SHELL_CACHE)
-              .then((cache) => cache.put(request, copy))
-              .catch(() => {});
+            caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
           }
           return response;
         })
         .catch(async () => {
           const cached = await caches.match(request);
           if (cached) return cached;
-          if (request.mode === 'navigate') {
-            return caches.match('./index.html');
-          }
+          if (request.mode === 'navigate') return caches.match('./index.html');
           throw new Error('Offline and uncached');
         }),
     );

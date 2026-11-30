@@ -1,30 +1,3 @@
-export const SAMPLE_PRESETS = [
-  {
-    id: 'healthy',
-    title: 'Healthy',
-    stageTag: '0 detections',
-    subtitle: 'Clear green sugarcane lamina with zero RSSI symptoms',
-  },
-  {
-    id: 'yellowing',
-    title: 'Yellowing',
-    stageTag: 'Early symptom',
-    subtitle: 'Chlorotic Leaf Yellowing — early suspected scale feeding',
-  },
-  {
-    id: 'sooty_mold',
-    title: 'Sooty Mold',
-    stageTag: 'Honeydew mold',
-    subtitle: 'Black Sooty Mold crusts along the sugarcane leaf blade',
-  },
-  {
-    id: 'high_risk',
-    title: 'High Risk',
-    stageTag: 'Mold + Yellowing',
-    subtitle: 'Co-occurring Sooty Mold and Leaf Yellowing symptoms',
-  },
-];
-
 const PRESET_ALIASES = {
   healthy: 'healthy',
   mild: 'yellowing',

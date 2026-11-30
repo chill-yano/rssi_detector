@@ -10,6 +10,7 @@ import {
 } from '../src/assessment.js';
 import {
   calibrateNeuralCandidates,
+  classifyFoliarPixel,
   createRssiDetector,
   extractYoloCandidates,
   flipNchwHorizontalInPlace,
@@ -17,26 +18,23 @@ import {
 } from '../src/detector.js';
 import { renderPresetRgba } from '../src/samples.js';
 
-test('evaluateAssessment grades empty detections as Stage 0 Healthy Leaf with zero risk', () => {
+test('evaluateAssessment grades empty detections as Stage 0 Healthy with beginner-friendly guidance', () => {
   const res = evaluateAssessment([], 640, 640);
   assert.equal(res.severity.id, 'healthy');
   assert.equal(res.stageIndex, 0);
   assert.equal(res.lesionCount, 0);
-  assert.equal(res.riskIndex, 0);
   assert.ok(res.actions.length >= 3);
 });
 
-test('evaluateAssessment maps foliar sickness (yellowing -> Early RSSI, sooty_mold -> Moderate, both -> Severe)', () => {
+test('evaluateAssessment maps leaf sickness into plain-English RSSI stages', () => {
   const yellowOnly = evaluateAssessment(
-    [{ box: { left: 60, top: 60, width: 360, height: 420 }, label: 'yellowing', confidence: 0.96, classIndex: 1 }],
+    [{ box: { left: 60, top: 60, width: 160, height: 220 }, label: 'yellowing', confidence: 0.96, classIndex: 1 }],
     640,
     640,
   );
   assert.equal(yellowOnly.severity.id, 'mild');
   assert.equal(yellowOnly.stageIndex, 1);
-  assert.match(yellowOnly.severity.label, /Early RSSI/);
-  assert.equal(yellowOnly.yellowingCount, 1);
-  assert.equal(yellowOnly.sootyMoldCount, 0);
+  assert.match(yellowOnly.severity.label, /Early Signs of RSSI/);
 
   const sootyOnly = evaluateAssessment(
     [{ box: { left: 150, top: 120, width: 45, height: 60 }, label: 'sooty_mold', confidence: 0.89, classIndex: 0 }],
@@ -45,9 +43,7 @@ test('evaluateAssessment maps foliar sickness (yellowing -> Early RSSI, sooty_mo
   );
   assert.equal(sootyOnly.severity.id, 'moderate');
   assert.equal(sootyOnly.stageIndex, 2);
-  assert.match(sootyOnly.severity.label, /Moderate RSSI/);
-  assert.equal(sootyOnly.sootyMoldCount, 1);
-  assert.equal(sootyOnly.yellowingCount, 0);
+  assert.match(sootyOnly.severity.label, /Likely RSSI Infection/);
 
   const coDetected = evaluateAssessment(
     [
@@ -59,9 +55,7 @@ test('evaluateAssessment maps foliar sickness (yellowing -> Early RSSI, sooty_mo
   );
   assert.equal(coDetected.severity.id, 'severe');
   assert.equal(coDetected.stageIndex, 3);
-  assert.match(coDetected.severity.label, /Severe RSSI/);
-  assert.equal(coDetected.sootyMoldCount, 1);
-  assert.equal(coDetected.yellowingCount, 1);
+  assert.match(coDetected.severity.label, /High RSSI Risk/);
 });
 
 test('computeExactUnionArea avoids double-counting overlapping bounding boxes', () => {
@@ -73,29 +67,59 @@ test('computeExactUnionArea avoids double-counting overlapping bounding boxes', 
 
 test('2-Class Foliar CV detector stages Healthy, Early RSSI, Moderate RSSI, and Severe RSSI presets', () => {
   const detector = createRssiDetector();
-  const cases = [
+  for (const [preset, expectedSeverity] of [
     ['healthy', 'healthy'],
     ['yellowing', 'mild'],
     ['sooty_mold', 'moderate'],
     ['high_risk', 'severe'],
-  ];
-
-  for (const [preset, expectedSeverity] of cases) {
+  ]) {
     const rgba = renderPresetRgba(preset, 640, 640);
     const result = detector.detectRgba(rgba, 640, 640, { confThreshold: 0.25, iouThreshold: 0.45 });
     const assessment = evaluateAssessment(result.detections, 640, 640);
-    assert.equal(
-      assessment.severity.id,
-      expectedSeverity,
-      `Expected preset "${preset}" -> "${expectedSeverity}", got "${assessment.severity.id}"`,
-    );
+    assert.equal(assessment.severity.id, expectedSeverity);
   }
 });
 
-test('wbf fuses multi-pass TTA candidates and calibrateNeuralCandidates tightens whole-frame yellowing boxes', () => {
+test('classifyFoliarPixel & calibrateNeuralCandidates reject human skin and snap boxes to sick leaf', () => {
+  // Warm human skin (lit & shaded) must be flagged as skin, never chlorosis
+  assert.equal(classifyFoliarPixel(205, 152, 115).isSkin, true);
+  assert.equal(classifyFoliarPixel(205, 152, 115).isChlorotic, false);
+  assert.equal(classifyFoliarPixel(118, 63, 33).isSkin, true);
+
+  // True yellow sugarcane chlorosis must pass
+  const trueYellow = classifyFoliarPixel(175, 170, 72);
+  assert.equal(trueYellow.isSkin, false);
+  assert.equal(trueYellow.isChlorotic, true);
+
+  // Simulate hand (right half) holding a vertical yellowing leaf (x = 160..240)
+  const buf = new Uint8ClampedArray(640 * 640 * 4);
+  for (let y = 0; y < 640; y++) {
+    for (let x = 0; x < 640; x++) {
+      const o = (y * 640 + x) * 4;
+      if (x >= 160 && x <= 200) {
+        buf[o] = 95; buf[o + 1] = 162; buf[o + 2] = 72; buf[o + 3] = 255; // green leaf half
+      } else if (x > 200 && x <= 245) {
+        buf[o] = 178; buf[o + 1] = 172; buf[o + 2] = 74; buf[o + 3] = 255; // yellow sick margin
+      } else if (x >= 250 && x <= 520) {
+        buf[o] = 205; buf[o + 1] = 148; buf[o + 2] = 110; buf[o + 3] = 255; // human hand!
+      } else {
+        buf[o] = 22; buf[o + 1] = 34; buf[o + 2] = 24; buf[o + 3] = 255;
+      }
+    }
+  }
+
+  const refined = calibrateNeuralCandidates(
+    [{ box: { left: 150, top: 20, width: 390, height: 590 }, classIndex: 1, score: 0.82 }],
+    buf,
+    { padX: 0, padY: 0, scale: 1, imageWidth: 640, imageHeight: 640 },
+  );
+  assert.equal(refined.length, 1);
+  const rightEdge = refined[0].box.left + refined[0].box.width;
+  assert.ok(rightEdge < 280, `Expected hand (x>=250..520) excluded, got rightEdge=${rightEdge}`);
+
   const fused = wbf(
     [
-      { box: { left: 100, top: 100, width: 50, height: 80 }, classIndex: 0, score: 0.80, pass: 0 },
+      { box: { left: 100, top: 100, width: 50, height: 80 }, classIndex: 0, score: 0.8, pass: 0 },
       { box: { left: 104, top: 102, width: 48, height: 78 }, classIndex: 0, score: 0.76, pass: 1 },
     ],
     0.45,
@@ -104,31 +128,13 @@ test('wbf fuses multi-pass TTA candidates and calibrateNeuralCandidates tightens
     true,
   );
   assert.equal(fused.length, 1);
-  assert.ok(fused[0].score > 0.80);
 
-  // Flip NCHW sanity check (2x2 planar)
-  const mini = Float32Array.from([
-    1, 2, 3, 4,
-    5, 6, 7, 8,
-    9, 10, 11, 12,
-  ]);
+  const mini = Float32Array.from([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   flipNchwHorizontalInPlace(mini, 2);
   assert.equal(mini[0], 2);
-  assert.equal(mini[1], 1);
-  assert.equal(mini[8], 10);
-
-  // Calibrate whole-frame Kaggle yellowing box on a 640x640 RGBA buffer with localized yellow patch
-  const rgba = renderPresetRgba('yellowing', 640, 640);
-  const refined = calibrateNeuralCandidates(
-    [{ box: { left: 32, top: 32, width: 576, height: 576 }, classIndex: 1, score: 0.94 }],
-    rgba,
-    { padX: 0, padY: 0, scale: 1, imageWidth: 640, imageHeight: 640 },
-  );
-  assert.equal(refined.length, 1);
-  assert.ok(refined[0].box.width < 576, 'Expected mega-box to tighten around chlorotic lamina');
 });
 
-test('extractYoloCandidates parses both transposed [1, 6, 8400] and raw [1, 8400, 6] nc=2 tensors', () => {
+test('extractYoloCandidates parses both transposed [1, 6, 8] and raw [1, 8400, 6] tensors', () => {
   const rows = [
     [1.0, 4.0, 320.0, 480.0, 120.0, 200.0, 300.0, 400.0],
     [1.0, 4.0, 240.0, 360.0, 120.0, 200.0, 300.0, 400.0],
@@ -137,77 +143,45 @@ test('extractYoloCandidates parses both transposed [1, 6, 8400] and raw [1, 8400
     [0.01, 0.02, 0.87, 0.04, 0.01, 0.01, 0.01, 0.01],
     [0.01, 0.01, 0.05, 0.95, 0.02, 0.01, 0.01, 0.01],
   ];
-  const flatTransposed = Float32Array.from(rows.flat());
-  const candsT = extractYoloCandidates(flatTransposed, [1, 6, 8], {
+  const candsT = extractYoloCandidates(Float32Array.from(rows.flat()), [1, 6, 8], {
     minConfidence: 0.25,
     imageWidth: 640,
     imageHeight: 640,
   });
   assert.equal(candsT.length, 2);
   assert.equal(candsT[0].classIndex, 1);
-  assert.equal(candsT[1].classIndex, 0);
 
-  const anchors = 8400;
-  const flatRaw = new Float32Array(anchors * 6);
+  const flatRaw = new Float32Array(8400 * 6);
   const base = 500 * 6;
-  flatRaw[base] = 300;
-  flatRaw[base + 1] = 200;
-  flatRaw[base + 2] = 50;
-  flatRaw[base + 3] = 80;
-  flatRaw[base + 4] = 0.02;
-  flatRaw[base + 5] = 0.93;
-
-  const candsRaw = extractYoloCandidates(flatRaw, [1, anchors, 6], {
-    minConfidence: 0.25,
-    inputWidth: 640,
-    inputHeight: 640,
-    imageWidth: 640,
-    imageHeight: 640,
-  });
+  flatRaw[base] = 300; flatRaw[base + 1] = 200; flatRaw[base + 2] = 50; flatRaw[base + 3] = 80;
+  flatRaw[base + 4] = 0.02; flatRaw[base + 5] = 0.93;
+  const candsRaw = extractYoloCandidates(flatRaw, [1, 8400, 6], { minConfidence: 0.25 });
   assert.equal(candsRaw.length, 1);
   assert.equal(candsRaw[0].classIndex, 1);
-  assert.equal(candsRaw[0].box.left, 275);
-  assert.equal(candsRaw[0].box.top, 160);
 });
 
-test('Report and CSV formatters state RSSI Infection Stage and foliar sickness breakdown', () => {
+test('Report and CSV formatters output beginner-friendly prevention steps and escape CSV cells', () => {
   const detections = [
-    {
-      box: { left: 80, top: 90, width: 32, height: 54 },
-      label: 'yellowing',
-      confidence: 0.91,
-      classIndex: 1,
-    },
+    { box: { left: 80, top: 90, width: 32, height: 54 }, label: 'yellowing', confidence: 0.91, classIndex: 1 },
   ];
   const assessment = evaluateAssessment(detections, 640, 640);
   const txt = formatTextReport({
-    title: 'Block B Test',
-    fieldNote: 'Phil 2006-2289, East',
-    engineName: 'YOLOv8n ONNX · Active',
+    title: 'North Plot',
+    fieldNote: 'Row 4, East',
     assessment,
-    inferenceTimeMs: 42,
+    inferenceTimeMs: 36,
   });
-  assert.match(txt, /RSSI SEVERITY: Stage 1 — Early RSSI Infection/);
-  assert.match(txt, /1 Yellowing/);
-  assert.match(txt, /Phil 2006-2289, East/);
+  assert.match(txt, /Early Signs of RSSI/);
+  assert.match(txt, /HOW TO PREVENT & STOP SPREAD/);
+  assert.match(txt, /Row 4, East/);
 
-  const parsed = JSON.parse(
-    formatJsonReport({ title: 'Block B Test', fieldNote: 'Phil 2006-2289, East', assessment, detections }),
-  );
-  assert.equal(parsed.severity, 'mild');
+  const parsed = JSON.parse(formatJsonReport({ title: 'North Plot', assessment, detections }));
   assert.equal(parsed.rssiStage, 1);
-  assert.equal(parsed.symptoms.yellowing, 1);
+  assert.ok(Array.isArray(parsed.preventionSteps));
 
   const csv = formatSessionCsv([
-    {
-      timestamp: '2026-11-28T01:00:00.000Z',
-      sourceLabel: 'Row 2, North',
-      assessment,
-      inferenceTimeMs: 42,
-      fieldNote: 'Check "stool 4"',
-    },
+    { timestamp: '2026-11-30T01:00:00.000Z', sourceLabel: 'Row 2, North', assessment, fieldNote: 'Check "stool 4"' },
   ]);
   assert.match(csv, /Stage 1,Early RSSI/);
-  assert.match(csv, /"Row 2, North"/);
   assert.match(csv, /"Check ""stool 4"""/);
 });

@@ -2,195 +2,163 @@ export const SEVERITY_META = {
   healthy: {
     id: 'healthy',
     stage: 0,
-    stageTag: 'Stage 0',
-    label: 'Healthy Leaf · No RSSI',
+    stageTag: 'Healthy',
+    badgeText: 'No RSSI Signs',
+    label: 'Healthy Sugarcane Leaf',
     shortLabel: 'Healthy',
-    pillLabel: 'Stage 0 · Healthy',
-    sicknessProfile: 'No Foliar Sickness Detected',
-    notebookVerdict: 'STAGE 0 — HEALTHY LEAF (No RSSI Foliar Sickness Detected)',
     description:
-      'Sugarcane leaf lamina is vigorous and clear of chlorotic yellowing or sooty mold sickness. No visual indicators of RSSI infection.',
+      'This leaf looks green and healthy, with no yellow patches or black mold spotted.',
+    firstStep:
+      'Keep checking the underside of lower leaves every 1–2 weeks so you catch any pests early.',
   },
   mild: {
     id: 'mild',
     stage: 1,
-    stageTag: 'Stage 1',
-    label: 'Early RSSI Infection',
+    stageTag: 'Early RSSI',
+    badgeText: 'Stage 1 · Early Risk',
+    label: 'Early Signs of RSSI',
     shortLabel: 'Early RSSI',
-    pillLabel: 'Stage 1 · Early RSSI',
-    sicknessProfile: 'Chlorotic Leaf Yellowing Sickness',
-    notebookVerdict:
-      'STAGE 1 — EARLY RSSI INFECTION (Foliar Yellowing Sickness detected — inspect leaf underside midrib)',
     description:
-      'Chlorotic yellowing sickness detected on the leaf blade without black mold buildup — characteristic of early RSSI sap-feeding stress. Inspect the abaxial midrib for pioneer soft scale colonies.',
+      'Yellowing was found on the leaf. Tiny RSSI scale insects often hide underneath the leaf and suck sap, turning the blade yellow before black mold appears.',
+    firstStep:
+      'Turn the leaf over and check along the center vein for tiny flat bugs or white cottony spots.',
   },
   moderate: {
     id: 'moderate',
     stage: 2,
-    stageTag: 'Stage 2',
-    label: 'Moderate RSSI Infection',
+    stageTag: 'Moderate RSSI',
+    badgeText: 'Stage 2 · Active Risk',
+    label: 'Likely RSSI Infection',
     shortLabel: 'Moderate RSSI',
-    pillLabel: 'Stage 2 · Moderate RSSI',
-    sicknessProfile: 'Active Sooty Mold Foliar Sickness',
-    notebookVerdict:
-      'STAGE 2 — MODERATE RSSI INFECTION (Active Black Sooty Mold Sickness on honeydew exudates)',
     description:
-      'Black sooty mold sickness colonizing honeydew exudates on the lamina indicates established, actively feeding RSSI scale colonies.',
+      'Black powdery mold (sooty mold) was spotted on the leaf. This mold grows on sticky liquid left behind by actively feeding RSSI insects.',
+    firstStep:
+      'Spray the underside of affected leaves with soapy water, farm mineral oil, or a locally recommended scale treatment.',
   },
   severe: {
     id: 'severe',
     stage: 3,
-    stageTag: 'Stage 3',
-    label: 'Severe RSSI Infection',
+    stageTag: 'Severe RSSI',
+    badgeText: 'Stage 3 · High Risk',
+    label: 'High RSSI Risk — Act Fast',
     shortLabel: 'Severe RSSI',
-    pillLabel: 'Stage 3 · Severe RSSI',
-    sicknessProfile: 'Compound Sooty Mold + Yellowing Sickness',
-    notebookVerdict:
-      'STAGE 3 — SEVERE RSSI INFECTION (Compound Sooty Mold + Chlorotic Yellowing or heavy mold encrustation)',
     description:
-      'Advanced foliar sickness combining chlorotic leaf yellowing and black sooty mold (or heavy mold encrustation), severely impairing photosynthesis and cane sucrose accumulation.',
+      'Both leaf yellowing and heavy black mold were found. A strong RSSI buildup can block sunlight, weaken the stalk, and spread quickly to nearby plants.',
+    firstStep:
+      'Contact your local agriculture office for targeted scale control and isolate this row right away.',
   },
 };
-
-export const STAGE_TRACK_STEPS = [
-  { stage: 0, id: 'healthy', tag: 'Stage 0', title: 'Healthy', cue: 'Clear lamina' },
-  { stage: 1, id: 'mild', tag: 'Stage 1', title: 'Early RSSI', cue: 'Yellowing' },
-  { stage: 2, id: 'moderate', tag: 'Stage 2', title: 'Moderate', cue: 'Sooty mold' },
-  { stage: 3, id: 'severe', tag: 'Stage 3', title: 'Severe', cue: 'Mold + Yellow' },
-];
 
 const ACTIONS_BY_SEVERITY = {
   healthy: [
     {
-      category: 'Routine Scouting',
+      category: 'Check Regularly',
       tone: 'prevention',
       instruction:
-        'Scout inner and perimeter cane rows every 10–14 days, checking lower leaf undersides along the midrib for early chlorotic flecks.',
+        'Look under lower sugarcane leaves every 1–2 weeks, especially along the main center vein where young insects hide.',
     },
     {
-      category: 'Field Sanitation',
+      category: 'Keep Edges Clear',
       tone: 'sanitation',
       instruction:
-        'Keep field borders clear of grassy weeds and volunteer cane that harbor windborne RSSI crawlers.',
+        'Trim tall weeds and wild grass around the plot edges so wind cannot carry scale insects onto your crop.',
     },
     {
-      category: 'Crop Nutrition',
+      category: 'Balanced Fertilizer',
       tone: 'prevention',
       instruction:
-        'Maintain balanced N-P-K nutrition; avoid excess nitrogen that accelerates soft scale sap-feeding reproduction.',
+        'Avoid using too much nitrogen fertilizer, which makes leaf sap softer and attracts sap-sucking insects.',
     },
   ],
   mild: [
     {
-      category: 'Early Inspection',
+      category: 'Check Underneath',
       tone: 'immediate',
       instruction:
-        'Flip yellowing leaf blades to inspect the abaxial midrib for white waxy ovisacs and flat greenish-red RSSI nymphs causing early chlorosis.',
+        'Flip yellowing leaves over and look closely along the center vein for tiny flat insects or white cottony egg sacs.',
     },
     {
-      category: 'Targeted Detrashing',
+      category: 'Remove Early Leaves',
       tone: 'sanitation',
       instruction:
-        'Detrash and bag symptomatic yellowing lower leaves early before crawlers establish honeydew-producing colonies across neighboring stools.',
+        'Trim and bag yellow infested lower leaves now—do not drop them in the row where insects can crawl onto healthy stalks.',
     },
     {
-      category: 'Biocontrol Conservation',
+      category: 'Protect Helpful Bugs',
       tone: 'prevention',
       instruction:
-        'Conserve natural parasitoids and coccinellid predators; avoid broad-spectrum pyrethroids that trigger secondary scale outbreaks.',
+        'Avoid harsh general pesticides that kill ladybugs and natural wasps that eat scale insects.',
     },
   ],
   moderate: [
     {
-      category: 'Immediate Control',
+      category: 'Treat Leaf Undersides',
       tone: 'immediate',
       instruction:
-        'Apply horticultural mineral oil, potassium-soap spray, or extension-approved selective insecticide directed at leaf undersides to halt honeydew and sooty mold spread.',
+        'Spray agricultural mineral oil, mild potassium soap, or an approved scale spray directly onto the underside of leaves.',
     },
     {
-      category: 'Canopy Sanitation',
+      category: 'Clear Blackened Leaves',
       tone: 'sanitation',
       instruction:
-        'Strip sooty-mold-coated lower leaves and remove them from furrows to restore photosynthetic light interception and row airflow.',
+        'Strip heavily blackened lower leaves and carry them out of the field to let sunlight and air reach the stalks.',
     },
     {
-      category: 'Crew Hygiene',
+      category: 'Clean Tools & Gear',
       tone: 'sanitation',
       instruction:
-        'Sanitize knives and field gear before moving workers from moderate-infection blocks into healthy sugarcane plots.',
+        'Wipe cutting knives and brush off clothes before walking from affected rows into clean sugarcane plots.',
     },
     {
-      category: 'Downwind Survey',
+      category: 'Check Nearby Rows',
       tone: 'prevention',
       instruction:
-        'Inspect downwind rows within 50 m for sticky honeydew sheen, ant tending, and emerging foliar yellowing.',
+        'Inspect plants downwind for sticky leaves or ants—ants often gather where RSSI insects are feeding.',
     },
   ],
   severe: [
     {
-      category: 'Urgent Knockdown',
+      category: 'Urgent Treatment',
       tone: 'immediate',
       instruction:
-        'Execute targeted systemic or translaminar RSSI knockdown per Sugar Regulatory Administration (SRA) / local agricultural extension advisories.',
+        'Apply targeted RSSI treatment recommended by the Sugar Regulatory Administration (SRA) or local farm technicians.',
     },
     {
-      category: 'Infected Trash Removal',
+      category: 'Bag & Dispose Trash',
       tone: 'immediate',
       instruction:
-        'Strip and destroy heavily mold-encrusted, chlorotic foliage outside the field perimeter to halt mass crawler dispersal.',
+        'Remove and safely destroy heavily blackened, dying leaves outside the farm perimeter to stop windborne spread.',
     },
     {
-      category: 'Block Quarantine',
+      category: 'Isolate Infected Area',
       tone: 'sanitation',
       instruction:
-        'Quarantine the affected sector; restrict movement of uncleaned cane trash, machinery, and seed pieces to clean farms.',
+        'Do not carry uncleaned leaves, tools, or equipment from this section into healthy sugarcane fields.',
     },
     {
-      category: 'Clean Seed Cane',
+      category: 'Use Clean Seed Stalks',
       tone: 'prevention',
       instruction:
-        'Do not harvest planting setts (cane points) from this block; use hot-water or insecticide-treated clean seed cane when replanting.',
+        'Never cut new planting stalks (cane points) from this infected plot; only replant with clean, treated cuttings.',
     },
   ],
 };
 
-export function classifyMorphotype(box) {
-  const w = Math.abs(box.width);
-  const h = Math.abs(box.height);
-  const minDim = Math.min(w, h);
-  const maxDim = Math.max(w, h);
-  const ratio = minDim <= 0 ? 1 : maxDim / minDim;
-  return ratio >= 1.55
-    ? { id: 'sooty_mold', label: 'Sooty Mold Sickness', shortLabel: 'Sooty Mold' }
-    : { id: 'yellowing', label: 'Chlorotic Yellowing', shortLabel: 'Yellowing' };
-}
-
-export function getSymptomMeta(rawLabel, classIndex = 0, box = null) {
+export function getSymptomMeta(rawLabel, classIndex = 0) {
   const norm = String(rawLabel || '').trim().toLowerCase();
   if (norm === 'yellowing' || norm === 'yellow' || classIndex === 1) {
     return {
       id: 'yellowing',
-      label: 'Chlorotic Yellowing',
+      label: 'Leaf Yellowing',
       shortLabel: 'Yellowing',
-      stageHint: 'Early RSSI cue',
-    };
-  }
-  if (norm === 'sooty_mold' || norm === 'sootymold' || norm === 'mold' || classIndex === 0) {
-    if (norm === 'rssi' && box) {
-      return classifyMorphotype(box);
-    }
-    return {
-      id: 'sooty_mold',
-      label: 'Sooty Mold Sickness',
-      shortLabel: 'Sooty Mold',
-      stageHint: 'Active RSSI cue',
+      stageHint: 'Early RSSI sign',
     };
   }
   return {
-    id: norm || `class_${classIndex}`,
-    label: rawLabel || `Class ${classIndex}`,
-    shortLabel: rawLabel || `C${classIndex}`,
-    stageHint: 'Foliar cue',
+    id: 'sooty_mold',
+    label: 'Black Sooty Mold',
+    shortLabel: 'Black Mold',
+    stageHint: 'Active RSSI sign',
   };
 }
 
@@ -255,24 +223,29 @@ export function computeExactUnionArea(boxes) {
   return totalArea;
 }
 
+function buildPlainSpotSummary(yellowingCount, sootyMoldCount) {
+  if (yellowingCount === 0 && sootyMoldCount === 0) return 'No problem spots found';
+  const parts = [];
+  if (yellowingCount > 0) {
+    parts.push(`${yellowingCount} yellow area${yellowingCount > 1 ? 's' : ''}`);
+  }
+  if (sootyMoldCount > 0) {
+    parts.push(`${sootyMoldCount} black mold spot${sootyMoldCount > 1 ? 's' : ''}`);
+  }
+  return `${parts.join(' + ')} found`;
+}
+
 /**
- * Translates Sugarcane Foliar Sickness detections (`0: sooty_mold`, `1: yellowing`)
- * and per-sickness 2D geometric union coverage into 4 clinical RSSI Infection Stages:
- *   - Stage 0 (`healthy`) : Clear green lamina, no foliar sickness
- *   - Stage 1 (`mild`)    : Early RSSI Infection (Chlorotic Leaf Yellowing without mold)
- *   - Stage 2 (`moderate`): Moderate RSSI Infection (Active Sooty Mold sickness)
- *   - Stage 3 (`severe`)  : Severe RSSI Infection (Compound Mold + Yellowing or >=22% mold crust)
+ * Maps sugarcane leaf sickness detections (`0: sooty_mold`, `1: yellowing`)
+ * into 4 plain-English RSSI infection stages (`healthy`, `mild`, `moderate`, `severe`).
  */
 export function evaluateAssessment(detections, imageWidth, imageHeight) {
   if (!detections || detections.length === 0) {
+    const sev = SEVERITY_META.healthy;
     return {
-      severity: SEVERITY_META.healthy,
+      severity: sev,
       stageIndex: 0,
-      stageTag: 'Stage 0',
-      sicknessSummary: 'Clear lamina · 0 foliar sickness zones',
-      stagingRationale:
-        'No foliar yellowing or black sooty mold detected on the blade — graded Stage 0 (Healthy / No RSSI Infection).',
-      notebookVerdict: SEVERITY_META.healthy.notebookVerdict,
+      spotSummary: 'No problem spots found',
       lesionCount: 0,
       sootyMoldCount: 0,
       yellowingCount: 0,
@@ -302,7 +275,7 @@ export function evaluateAssessment(detections, imageWidth, imageHeight) {
     if (d.confidence > maxConf) maxConf = d.confidence;
     sumConf += d.confidence;
 
-    const sym = d.symptom || d.morphotype || getSymptomMeta(d.label, d.classIndex, d.box);
+    const sym = d.symptom || getSymptomMeta(d.label, d.classIndex);
     const isYellow = sym.id === 'yellowing';
     if (isYellow) yellowingCount++;
     else sootyMoldCount++;
@@ -328,48 +301,29 @@ export function evaluateAssessment(detections, imageWidth, imageHeight) {
   const yellowingAreaPct = toPct(computeExactUnionArea(yellowBoxes));
 
   let severityKey = 'mild';
-  let stagingRationale = '';
-
   if (sootyMoldCount > 0 && yellowingCount > 0) {
     severityKey = 'severe';
-    stagingRationale = `Co-occurring Sooty Mold (${sootyMoldCount} zone${sootyMoldCount > 1 ? 's' : ''}, ${sootyMoldAreaPct}%) and Chlorotic Yellowing (${yellowingCount} zone${yellowingCount > 1 ? 's' : ''}, ${yellowingAreaPct}%) indicate compound foliar sickness — Stage 3 Severe RSSI Infection.`;
   } else if (
     sootyMoldCount > 0 &&
     (sootyMoldAreaPct >= 22.0 || affectedAreaPct >= 25.0 || sootyMoldCount > 8)
   ) {
     severityKey = 'severe';
-    stagingRationale = `Extensive Sooty Mold encrustation (${sootyMoldAreaPct}% leaf union across ${sootyMoldCount} zones) exceeds coalescing threshold — Stage 3 Severe RSSI Infection.`;
   } else if (sootyMoldCount > 0) {
     severityKey = 'moderate';
-    stagingRationale = `Black Sooty Mold sickness (${sootyMoldCount} zone${sootyMoldCount > 1 ? 's' : ''}, ${sootyMoldAreaPct}% union) confirms active honeydew-producing colonies — Stage 2 Moderate RSSI Infection.`;
   } else {
     severityKey = 'mild';
-    const spreadNote =
-      yellowingAreaPct >= 20.0 ? 'broad chlorotic lamina stress' : 'localized foliar chlorosis';
-    stagingRationale = `Foliar Yellowing sickness (${yellowingCount} zone${yellowingCount > 1 ? 's' : ''}, ${yellowingAreaPct}% union · ${spreadNote}) without sooty mold indicates Stage 1 Early RSSI Infection.`;
   }
 
-  // Monotonic stage-banded RSSI Severity Index: Stage 1 [18..40], Stage 2 [44..72], Stage 3 [75..100]
   let riskIndex = 0;
   if (severityKey === 'mild') {
     riskIndex = Math.min(
       40,
-      Math.round(
-        18 +
-          Math.min(12, yellowingAreaPct * 0.25) +
-          Math.min(5, yellowingCount * 1.4) +
-          avgConf * 5,
-      ),
+      Math.round(18 + Math.min(12, yellowingAreaPct * 0.25) + Math.min(5, yellowingCount * 1.4) + avgConf * 5),
     );
   } else if (severityKey === 'moderate') {
     riskIndex = Math.min(
       72,
-      Math.round(
-        44 +
-          Math.min(16, sootyMoldAreaPct * 0.65) +
-          Math.min(7, sootyMoldCount * 1.3) +
-          avgConf * 5,
-      ),
+      Math.round(44 + Math.min(16, sootyMoldAreaPct * 0.65) + Math.min(7, sootyMoldCount * 1.3) + avgConf * 5),
     );
   } else {
     const compoundBonus = sootyMoldCount > 0 && yellowingCount > 0 ? 6 : 0;
@@ -390,10 +344,7 @@ export function evaluateAssessment(detections, imageWidth, imageHeight) {
   return {
     severity,
     stageIndex: severity.stage,
-    stageTag: severity.stageTag,
-    sicknessSummary: `${yellowingCount} Yellowing (${yellowingAreaPct}%) · ${sootyMoldCount} Sooty Mold (${sootyMoldAreaPct}%)`,
-    stagingRationale,
-    notebookVerdict: severity.notebookVerdict,
+    spotSummary: buildPlainSpotSummary(yellowingCount, sootyMoldCount),
     lesionCount: detections.length,
     sootyMoldCount,
     yellowingCount,
@@ -408,48 +359,40 @@ export function evaluateAssessment(detections, imageWidth, imageHeight) {
 }
 
 export function formatTextReport({
-  title = 'Sugarcane Leaf Sickness Scan',
+  title = 'Sugarcane Leaf Check',
   timestamp = new Date().toISOString(),
   fieldNote = '',
-  engineName = 'YOLOv8n RSSI Foliar Pipeline',
+  engineName = 'YOLOv8n RSSI Scanner',
   assessment,
   inferenceTimeMs = 0,
 }) {
   const lines = [
     '================================================',
-    title,
+    `RSSI Sugarcane Leaf Report — ${title}`,
     `Date: ${timestamp.replace('T', ' ').slice(0, 19)}`,
-    'Assessment Mode: Sugarcane Leaf Sickness -> RSSI Infection Severity',
-    `Engine: ${engineName}`,
+    `Scanner: ${engineName}`,
   ];
   if (fieldNote.trim()) {
-    lines.push(`Field / Plot Note: ${fieldNote.trim()}`);
+    lines.push(`Field / Row Note: ${fieldNote.trim()}`);
   }
   lines.push(
     '================================================',
-    `RSSI SEVERITY: ${assessment.severity.stageTag} — ${assessment.severity.label}`,
-    `Foliar Sickness Profile: ${assessment.severity.sicknessProfile}`,
-    `Clinical Verdict: ${assessment.notebookVerdict || assessment.severity.label}`,
-    `Severity Risk Index: ${assessment.riskIndex} / 100`,
-    `Sickness Zones Detected: ${assessment.lesionCount}`,
+    `RESULT: ${assessment.severity.label} (${assessment.severity.badgeText})`,
+    `What Was Found: ${assessment.spotSummary}`,
   );
   if (assessment.lesionCount > 0) {
     lines.push(
-      `Foliar Sickness Breakdown: ${assessment.yellowingCount} Yellowing (${(assessment.yellowingAreaPct ?? 0).toFixed(1)}%), ${assessment.sootyMoldCount} Sooty Mold (${(assessment.sootyMoldAreaPct ?? 0).toFixed(1)}%)`,
-      `Combined Sick Lamina Area: ${assessment.affectedAreaPct.toFixed(1)}%`,
-      `Peak / Avg Confidence: ${(assessment.maxConfidence * 100).toFixed(1)}% / ${(assessment.avgConfidence * 100).toFixed(1)}%`,
+      `Details: ${assessment.yellowingCount} Yellowing, ${assessment.sootyMoldCount} Black Sooty Mold (${assessment.affectedAreaPct.toFixed(1)}% of photo)`,
     );
   }
-  if (assessment.stagingRationale) {
-    lines.push(`Staging Rationale: ${assessment.stagingRationale}`);
-  }
   if (inferenceTimeMs > 0) {
-    lines.push(`Inference Latency: ${inferenceTimeMs}ms`);
+    lines.push(`Scan Time: ${inferenceTimeMs}ms`);
   }
   lines.push(
-    `Pathology Notes: ${assessment.severity.description}`,
     '',
-    'RECOMMENDED AGRONOMIC PROTOCOL:',
+    `Summary: ${assessment.severity.description}`,
+    '',
+    'HOW TO PREVENT & STOP SPREAD:',
     ...assessment.actions.map((a, i) => `${i + 1}. [${a.category}] ${a.instruction}`),
     '================================================',
   );
@@ -457,57 +400,50 @@ export function formatTextReport({
 }
 
 export function formatJsonReport({
-  title = 'Sugarcane Leaf Sickness Scan',
+  title = 'Sugarcane Leaf Check',
   timestamp = new Date().toISOString(),
   fieldNote = '',
-  engineName = 'YOLOv8n RSSI Foliar Pipeline',
+  engineName = 'YOLOv8n RSSI Scanner',
   assessment,
   detections = [],
   inferenceTimeMs = 0,
 }) {
-  const payload = {
-    title,
-    timestamp,
-    framework: 'Sugarcane Foliar Sickness -> RSSI Infection Severity Staging',
-    engine: engineName,
-    ...(fieldNote.trim() ? { fieldNote: fieldNote.trim() } : {}),
-    severity: assessment.severity.id,
-    rssiStage: assessment.stageIndex ?? assessment.severity.stage,
-    rssiStageTag: assessment.severity.stageTag,
-    severityLabel: assessment.severity.label,
-    sicknessProfile: assessment.severity.sicknessProfile,
-    stagingRationale: assessment.stagingRationale || '',
-    notebookVerdict: assessment.notebookVerdict || assessment.severity.label,
-    riskIndex: assessment.riskIndex,
-    lesionCount: assessment.lesionCount,
-    symptoms: {
-      sooty_mold: assessment.sootyMoldCount,
-      yellowing: assessment.yellowingCount,
-      sooty_mold_area_pct: assessment.sootyMoldAreaPct ?? 0,
-      yellowing_area_pct: assessment.yellowingAreaPct ?? 0,
-    },
-    confidence: {
-      max: Number(assessment.maxConfidence.toFixed(4)),
-      avg: Number(assessment.avgConfidence.toFixed(4)),
-    },
-    affectedAreaPercentage: assessment.affectedAreaPct,
-    inferenceTimeMs,
-    recommendations: assessment.actions,
-    detections: detections.map((d, idx) => ({
-      index: idx + 1,
-      classIndex: d.classIndex,
-      label: d.label,
-      sicknessIndicator: (d.symptom || d.morphotype)?.label || d.label,
-      confidence: Number(d.confidence.toFixed(4)),
-      box: {
-        left: Number(d.box.left.toFixed(1)),
-        top: Number(d.box.top.toFixed(1)),
-        width: Number(d.box.width.toFixed(1)),
-        height: Number(d.box.height.toFixed(1)),
+  return JSON.stringify(
+    {
+      title,
+      timestamp,
+      engine: engineName,
+      ...(fieldNote.trim() ? { fieldNote: fieldNote.trim() } : {}),
+      severity: assessment.severity.id,
+      rssiStage: assessment.stageIndex,
+      severityLabel: assessment.severity.label,
+      spotSummary: assessment.spotSummary,
+      riskIndex: assessment.riskIndex,
+      lesionCount: assessment.lesionCount,
+      symptoms: {
+        sooty_mold: assessment.sootyMoldCount,
+        yellowing: assessment.yellowingCount,
       },
-    })),
-  };
-  return JSON.stringify(payload, null, 2);
+      affectedAreaPercentage: assessment.affectedAreaPct,
+      inferenceTimeMs,
+      preventionSteps: assessment.actions,
+      detections: detections.map((d, idx) => ({
+        index: idx + 1,
+        classIndex: d.classIndex,
+        label: d.label,
+        symptom: d.symptom?.label || d.label,
+        confidence: Number(d.confidence.toFixed(4)),
+        box: {
+          left: Number(d.box.left.toFixed(1)),
+          top: Number(d.box.top.toFixed(1)),
+          width: Number(d.box.width.toFixed(1)),
+          height: Number(d.box.height.toFixed(1)),
+        },
+      })),
+    },
+    null,
+    2,
+  );
 }
 
 function escapeCsvCell(value) {
@@ -517,21 +453,17 @@ function escapeCsvCell(value) {
 
 export function formatSessionCsv(records) {
   const header =
-    'timestamp,source,rssi_stage,severity,risk_index,sickness_zones,yellowing_zones,sooty_mold_zones,max_confidence_pct,sick_area_pct,latency_ms,field_note';
+    'timestamp,source,rssi_stage,result,yellowing_spots,black_mold_spots,affected_area_pct,field_note';
   const rows = records.map((r) => {
     const a = r.assessment;
     return [
       r.timestamp,
       escapeCsvCell(r.sourceLabel),
-      a.severity.stageTag || `Stage ${a.severity.stage ?? 0}`,
+      `Stage ${a.stageIndex ?? a.severity.stage ?? 0}`,
       escapeCsvCell(a.severity.shortLabel),
-      a.riskIndex,
-      a.lesionCount,
       a.yellowingCount,
       a.sootyMoldCount,
-      (a.maxConfidence * 100).toFixed(1),
       a.affectedAreaPct.toFixed(1),
-      r.inferenceTimeMs,
       escapeCsvCell(r.fieldNote || ''),
     ].join(',');
   });

@@ -13,7 +13,6 @@ const IMAGE_EXT_RE = /\.(jpe?g|png|webp|heic|heif|avif|bmp|gif)$/i;
 const state = {
   sourceCanvas: null,
   sourceLabel: '',
-  activePreset: null,
   result: null,
   assessment: null,
   confThreshold: 0.25,
@@ -21,6 +20,7 @@ const state = {
   deepScan: false,
   showBoxes: true,
   showLabels: true,
+  sheetMode: 'peek',
   selectedIndex: null,
   activeRecordId: null,
   history: [],
@@ -29,42 +29,23 @@ const state = {
   torchEnabled: false,
   cameraPending: false,
   scanSeq: 0,
-  lastStageWidth: 0,
 };
 
 const els = {
-  engineStatus: document.getElementById('engine-status'),
-  topbarStatusDot: document.getElementById('topbar-status-dot'),
-  topbarStatusLabel: document.getElementById('topbar-status-label'),
+  btnHistoryToggle: document.getElementById('btn-history-toggle'),
+  btnHelp: document.getElementById('btn-help'),
   btnModelDrawer: document.getElementById('btn-model-drawer'),
+  btnCloseSettings: document.getElementById('btn-close-settings'),
+  btnCloseHistory: document.getElementById('btn-close-history'),
   themeToggle: document.getElementById('theme-toggle'),
-  btnCamera: document.getElementById('btn-camera'),
-  btnUpload: document.getElementById('btn-upload'),
-  cameraInput: document.getElementById('camera-input'),
-  fileInput: document.getElementById('file-input'),
-  stage: document.getElementById('specimen-stage'),
-  stageEmpty: document.getElementById('stage-empty'),
-  cameraLive: document.getElementById('camera-live'),
-  cameraViewport: document.getElementById('camera-viewport'),
-  cameraVideo: document.getElementById('camera-video'),
-  btnShutter: document.getElementById('btn-shutter'),
-  btnCameraCancel: document.getElementById('btn-camera-cancel'),
-  btnCameraTorch: document.getElementById('btn-camera-torch'),
-  btnCameraFlip: document.getElementById('btn-camera-flip'),
-  canvasWrap: document.getElementById('canvas-wrap'),
-  sourceTag: document.getElementById('stage-source-tag'),
-  stageVerdictPill: document.getElementById('stage-verdict-pill'),
-  leafCanvas: document.getElementById('leaf-canvas'),
-  toggleBoxes: document.getElementById('toggle-boxes'),
-  toggleLabels: document.getElementById('toggle-labels'),
-  toggleCalibrate: document.getElementById('toggle-calibrate'),
-  btnClear: document.getElementById('btn-clear'),
-  lesionInspector: document.getElementById('lesion-inspector'),
-  lesionStrip: document.getElementById('lesion-strip'),
+  tutorialModal: document.getElementById('tutorial-modal'),
+  btnTutorialClose: document.getElementById('btn-tutorial-close'),
+  btnTutorialGotit: document.getElementById('btn-tutorial-gotit'),
+  btnTutorialScan: document.getElementById('btn-tutorial-scan'),
+  tutorialSkipCheckbox: document.getElementById('tutorial-skip-checkbox'),
+  scoutingDrawer: document.getElementById('scouting-drawer'),
   calibrationDrawer: document.getElementById('calibration-drawer'),
   toggleDeepScan: document.getElementById('toggle-deep-scan'),
-  drawerEngineBadge: document.getElementById('drawer-engine-badge'),
-  drawerEngineDot: document.getElementById('drawer-engine-dot'),
   drawerEngineLabel: document.getElementById('drawer-engine-label'),
   btnLoadOnnx: document.getElementById('btn-load-onnx'),
   btnLoadOnnxLabel: document.getElementById('btn-load-onnx-label'),
@@ -77,25 +58,49 @@ const els = {
   confOutput: document.getElementById('conf-output'),
   iouSlider: document.getElementById('iou-slider'),
   iouOutput: document.getElementById('iou-output'),
-  statusToast: document.getElementById('status-toast'),
-  reportPlaceholder: document.getElementById('report-placeholder'),
+  btnCamera: document.getElementById('btn-camera'),
+  btnUpload: document.getElementById('btn-upload'),
+  cameraInput: document.getElementById('camera-input'),
+  fileInput: document.getElementById('file-input'),
+  workbench: document.getElementById('workbench'),
+  stage: document.getElementById('specimen-stage'),
+  stageEmpty: document.getElementById('stage-empty'),
+  cameraLive: document.getElementById('camera-live'),
+  cameraViewport: document.getElementById('camera-viewport'),
+  cameraVideo: document.getElementById('camera-video'),
+  btnShutter: document.getElementById('btn-shutter'),
+  btnCameraCancel: document.getElementById('btn-camera-cancel'),
+  btnCameraTorch: document.getElementById('btn-camera-torch'),
+  btnCameraFlip: document.getElementById('btn-camera-flip'),
+  canvasWrap: document.getElementById('canvas-wrap'),
+  canvasViewport: document.getElementById('canvas-viewport'),
+  canvasFit: document.getElementById('canvas-fit'),
+  sourceTag: document.getElementById('stage-source-tag'),
+  leafCanvas: document.getElementById('leaf-canvas'),
+  toggleBoxes: document.getElementById('toggle-boxes'),
+  toggleLabels: document.getElementById('toggle-labels'),
+  btnClear: document.getElementById('btn-clear'),
+  lesionInspector: document.getElementById('lesion-inspector'),
+  lesionStrip: document.getElementById('lesion-strip'),
+  sheetScrim: document.getElementById('sheet-scrim'),
   diagnosisPanel: document.getElementById('diagnosis-panel'),
-  severityBanner: document.getElementById('severity-banner'),
+  sheetHeader: document.getElementById('sheet-header'),
+  sheetBody: document.getElementById('sheet-body'),
+  btnSheetToggle: document.getElementById('btn-sheet-toggle'),
+  btnSheetMinimize: document.getElementById('btn-sheet-minimize'),
+  sheetMinLabel: document.getElementById('sheet-min-label'),
   severityStagePill: document.getElementById('severity-stage-pill'),
-  severitySicknessProfile: document.getElementById('severity-sickness-profile'),
+  spotSummary: document.getElementById('spot-summary'),
   severityHeading: document.getElementById('severity-heading'),
-  severityDesc: document.getElementById('severity-desc'),
-  riskNumber: document.getElementById('risk-number'),
   stageTrack: document.getElementById('stage-track'),
-  stagingRationale: document.getElementById('staging-rationale'),
-  statStage: document.getElementById('stat-stage'),
-  statSooty: document.getElementById('stat-sooty'),
-  statYellowing: document.getElementById('stat-yellowing'),
-  statArea: document.getElementById('stat-area'),
-  statConf: document.getElementById('stat-conf'),
-  statLatency: document.getElementById('stat-latency'),
-  fieldNote: document.getElementById('field-note'),
+  severityDesc: document.getElementById('severity-desc'),
+  firstStepText: document.getElementById('first-step-text'),
+  btnExpandSteps: document.getElementById('btn-expand-steps'),
+  expandStepsLabel: document.getElementById('expand-steps-label'),
+  sheetMore: document.getElementById('sheet-more'),
   protocolList: document.getElementById('protocol-list'),
+  fieldNote: document.getElementById('field-note'),
+  btnNewScan: document.getElementById('btn-new-scan'),
   btnDownloadTxt: document.getElementById('btn-download-txt'),
   btnDownloadJson: document.getElementById('btn-download-json'),
   btnShare: document.getElementById('btn-share'),
@@ -105,26 +110,19 @@ const els = {
   logActions: document.getElementById('log-actions'),
   btnDownloadCsv: document.getElementById('btn-download-csv'),
   btnClearLog: document.getElementById('btn-clear-log'),
+  statusToast: document.getElementById('status-toast'),
 };
 
 function syncEngineStatusUi(status) {
-  els.engineStatus.dataset.mode = status.mode;
-  els.topbarStatusDot.dataset.mode = status.mode;
-  els.topbarStatusLabel.textContent = status.modelName;
-
-  els.drawerEngineBadge.dataset.mode = status.mode;
-  els.drawerEngineDot.dataset.mode = status.mode;
   els.drawerEngineLabel.textContent = status.modelName;
   els.onnxMeta.textContent = status.metaText;
   els.btnClearOnnx.hidden = !status.hasCustomOnnx;
   els.btnLoadOnnxLabel.textContent = status.hasCustomOnnx
     ? 'Replace Custom .onnx'
-    : 'Override .onnx Weights';
+    : 'Use Custom .onnx File';
 }
 
-const detector = createRssiDetector({
-  onStatusChange: syncEngineStatusUi,
-});
+const detector = createRssiDetector({ onStatusChange: syncEngineStatusUi });
 
 let toastTimer = null;
 function showToast(msg) {
@@ -133,7 +131,7 @@ function showToast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     els.statusToast.hidden = true;
-  }, 3400);
+  }, 3000);
 }
 
 function createCpuCanvas(width, height) {
@@ -144,6 +142,15 @@ function createCpuCanvas(width, height) {
   return c;
 }
 
+function rasterizeScaledSource(source, natW, natH) {
+  const scale = Math.min(1, MAX_DECODE_DIM / Math.max(natW, natH));
+  const w = Math.max(1, Math.round(natW * scale));
+  const h = Math.max(1, Math.round(natH * scale));
+  const off = createCpuCanvas(w, h);
+  off.getContext('2d', { willReadFrequently: true }).drawImage(source, 0, 0, w, h);
+  return off;
+}
+
 function releaseCanvas(c) {
   if (!c) return;
   c.width = 0;
@@ -151,8 +158,84 @@ function releaseCanvas(c) {
 }
 
 function isYellowingDetection(det) {
-  const symId = (det.symptom || det.morphotype)?.id;
-  return symId === 'yellowing' || det.classIndex === 1;
+  return det.symptom?.id === 'yellowing' || det.classIndex === 1;
+}
+
+function setSheetMode(mode, { resetScroll = false } = {}) {
+  const validMode = mode === 'minimized' || mode === 'expanded' ? mode : 'peek';
+  state.sheetMode = validMode;
+
+  const isMin = validMode === 'minimized';
+  const isExp = validMode === 'expanded';
+  const hasResult = Boolean(state.sourceCanvas && !els.diagnosisPanel.hidden);
+
+  document.body.dataset.sheetMode = validMode;
+  els.diagnosisPanel.dataset.sheetMode = validMode;
+  els.sheetMore.hidden = !isExp;
+  els.sheetScrim.hidden = window.innerWidth >= 880 || !(isExp && hasResult);
+
+  els.btnSheetToggle.setAttribute('aria-expanded', String(isExp));
+  els.btnExpandSteps.setAttribute('aria-expanded', String(isExp));
+  els.expandStepsLabel.textContent = isExp
+    ? 'Hide prevention steps'
+    : 'See all ways to prevent & stop spread';
+
+  els.btnSheetMinimize.setAttribute('aria-expanded', String(!isMin));
+  els.sheetMinLabel.textContent = isMin ? 'Show Result' : 'Minimize';
+  els.btnSheetMinimize.setAttribute(
+    'aria-label',
+    isMin ? 'Show scan result panel' : 'Minimize scan result panel',
+  );
+
+  if (resetScroll || !isExp) {
+    els.sheetBody.scrollTop = 0;
+  }
+
+  scheduleCanvasRepaint();
+}
+
+const TUTORIAL_HIDE_KEY = 'rssi_hide_tutorial_v1';
+
+function setTutorialOpen(open) {
+  if (open) {
+    setSettingsOpen(false);
+    setHistoryOpen(false);
+    try {
+      els.tutorialSkipCheckbox.checked = localStorage.getItem(TUTORIAL_HIDE_KEY) === '1';
+    } catch (_) {}
+    els.tutorialModal.hidden = false;
+    requestAnimationFrame(() => els.btnTutorialGotit.focus());
+  } else {
+    if (els.tutorialModal.hidden) return;
+    els.tutorialModal.hidden = true;
+    try {
+      if (els.tutorialSkipCheckbox.checked) {
+        localStorage.setItem(TUTORIAL_HIDE_KEY, '1');
+      } else {
+        localStorage.removeItem(TUTORIAL_HIDE_KEY);
+      }
+    } catch (_) {}
+  }
+}
+
+function setSettingsOpen(open) {
+  if (open) {
+    setHistoryOpen(false);
+    setTutorialOpen(false);
+  }
+  els.calibrationDrawer.hidden = !open;
+  els.btnModelDrawer.classList.toggle('is-active', open);
+  els.btnModelDrawer.setAttribute('aria-expanded', String(open));
+}
+
+function setHistoryOpen(open) {
+  if (open) {
+    setSettingsOpen(false);
+    setTutorialOpen(false);
+  }
+  els.scoutingDrawer.hidden = !open;
+  els.btnHistoryToggle.classList.toggle('is-active', open);
+  els.btnHistoryToggle.setAttribute('aria-expanded', String(open));
 }
 
 function stopCameraStream() {
@@ -168,43 +251,33 @@ function stopCameraStream() {
   els.cameraLive.hidden = true;
 }
 
-function updateStageVisibility() {
+function updateStageVisibility({ showSheet = Boolean(state.result) } = {}) {
   const hasLeaf = Boolean(state.sourceCanvas);
   const camOpen = !els.cameraLive.hidden;
+  document.body.dataset.state = camOpen ? 'camera' : hasLeaf ? 'result' : 'empty';
   els.stageEmpty.hidden = hasLeaf || camOpen;
   els.canvasWrap.hidden = !hasLeaf || camOpen;
-  els.reportPlaceholder.hidden = hasLeaf;
-  els.diagnosisPanel.hidden = !hasLeaf;
-  if (!hasLeaf) {
-    els.stageVerdictPill.hidden = true;
-  }
+  const sheetVisible = hasLeaf && !camOpen && showSheet;
+  els.diagnosisPanel.hidden = !sheetVisible;
+  els.sheetScrim.hidden = window.innerWidth >= 880 || !(sheetVisible && state.sheetMode === 'expanded');
 }
 
-function setDrawerOpen(open, { scrollIfEmpty = false } = {}) {
-  els.calibrationDrawer.hidden = !open;
-  els.toggleCalibrate.classList.toggle('is-active', open);
-  els.toggleCalibrate.setAttribute('aria-expanded', String(open));
-  els.btnModelDrawer.classList.toggle('is-active', open);
-  els.btnModelDrawer.setAttribute('aria-expanded', String(open));
-  if (open && scrollIfEmpty && !state.sourceCanvas) {
-    els.calibrationDrawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
-}
-
-async function runScanFromCanvas(offscreen, label, { presetId = null, recordToLog = true } = {}) {
+async function runScanFromCanvas(offscreen, label, { recordToLog = true } = {}) {
   stopCameraStream();
+  setTutorialOpen(false);
+  setSettingsOpen(false);
+  setHistoryOpen(false);
+
   const seq = ++state.scanSeq;
   const { width, height } = offscreen;
 
   state.sourceCanvas = offscreen;
   state.sourceLabel = label;
-  state.activePreset = presetId;
   state.selectedIndex = null;
-  updateStageVisibility();
+  updateStageVisibility({ showSheet: false });
 
   if (!detector.isFallback) {
-    els.sourceTag.textContent = state.deepScan ? 'Deep Scan 2× TTA…' : 'Grading Leaf Sickness…';
-    els.stageVerdictPill.hidden = true;
+    els.sourceTag.textContent = state.deepScan ? 'Careful check…' : 'Checking leaf…';
     paintSpecimenCanvas({ detectionsOnly: false });
     await new Promise((r) => requestAnimationFrame(r));
   }
@@ -218,7 +291,7 @@ async function runScanFromCanvas(offscreen, label, { presetId = null, recordToLo
     });
   } catch (err) {
     if (seq !== state.scanSeq) return;
-    showToast(`Inference error: ${err.message || err}`);
+    showToast(`Scan error: ${err.message || err}`);
     return;
   }
 
@@ -234,12 +307,10 @@ async function runScanFromCanvas(offscreen, label, { presetId = null, recordToLo
       id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       timestamp: new Date().toISOString(),
       sourceLabel: label,
-      presetId,
       sourceCanvas: offscreen,
       cacheSnapshot: detector.exportCacheSnapshot(),
       result,
       assessment,
-      inferenceTimeMs: result.inferenceTimeMs,
       fieldNote: '',
     };
     state.activeRecordId = record.id;
@@ -256,13 +327,14 @@ async function runScanFromCanvas(offscreen, label, { presetId = null, recordToLo
       rec.cacheSnapshot = detector.exportCacheSnapshot();
       rec.result = result;
       rec.assessment = assessment;
-      rec.inferenceTimeMs = result.inferenceTimeMs;
     }
   }
 
-  paintSpecimenCanvas();
-  renderLesionControls();
   renderDiagnosisPanel();
+  updateStageVisibility({ showSheet: true });
+  setSheetMode('peek', { resetScroll: true });
+  renderLesionControls();
+  paintSpecimenCanvas();
   renderScoutingLog();
 }
 
@@ -274,11 +346,7 @@ function reapplyCurrentThresholds() {
   });
   if (!updated) return;
 
-  const assessment = evaluateAssessment(
-    updated.detections,
-    updated.imageWidth,
-    updated.imageHeight,
-  );
+  const assessment = evaluateAssessment(updated.detections, updated.imageWidth, updated.imageHeight);
   state.result = updated;
   state.assessment = assessment;
   if (state.selectedIndex !== null && state.selectedIndex >= updated.detections.length) {
@@ -297,7 +365,6 @@ function reapplyCurrentThresholds() {
   renderScoutingLog();
 }
 
-// Coalesce high-rate 120Hz touch slider events into 1 paint per animation frame
 let thresholdRaf = 0;
 function scheduleThresholdReapply() {
   if (thresholdRaf) return;
@@ -311,14 +378,14 @@ function drawBadgeMarker(ctx, cx, cy, isYellow, color) {
   ctx.fillStyle = color;
   ctx.beginPath();
   if (isYellow) {
-    const r = 3.8;
+    const r = 3.6;
     ctx.moveTo(cx, cy - r);
     ctx.lineTo(cx + r, cy);
     ctx.lineTo(cx, cy + r);
     ctx.lineTo(cx - r, cy);
     ctx.closePath();
   } else {
-    ctx.arc(cx, cy, 3.1, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 3, 0, Math.PI * 2);
   }
   ctx.fill();
 }
@@ -328,13 +395,14 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
   if (!src) return;
 
   const canvas = els.leafCanvas;
-  const stageW = els.stage.clientWidth || 360;
-  state.lastStageWidth = stageW;
+  const fitW = els.canvasFit.clientWidth;
+  const fitH = els.canvasFit.clientHeight;
+  if (fitW < 16 || fitH < 16) return;
 
-  const maxDisplayW = Math.min(640, stageW - 20);
-  const scaleCss = Math.min(1, maxDisplayW / src.width, 500 / src.height);
-  const cssW = Math.max(220, Math.round(src.width * scaleCss));
-  const cssH = Math.max(165, Math.round(src.height * scaleCss));
+  const maxScale = window.innerWidth >= 880 ? 1.45 : 1;
+  const scaleCss = Math.min(maxScale, fitW / src.width, fitH / src.height);
+  const cssW = Math.max(48, Math.round(src.width * scaleCss));
+  const cssH = Math.max(48, Math.round(src.height * scaleCss));
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const targetW = Math.round(cssW * dpr);
   const targetH = Math.round(cssH * dpr);
@@ -347,6 +415,8 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
   }
 
   const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
   ctx.drawImage(src, 0, 0, cssW, cssH);
@@ -378,21 +448,21 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
     if (state.showBoxes) {
       ctx.save();
       ctx.fillStyle = isSel
-        ? 'rgba(237, 245, 240, 0.16)'
+        ? 'rgba(237, 244, 239, 0.16)'
         : isYellow
           ? 'rgba(251, 191, 36, 0.12)'
           : 'rgba(248, 113, 113, 0.14)';
       ctx.beginPath();
-      ctx.roundRect(x, y, w, h, 7);
+      ctx.roundRect(x, y, w, h, 6);
       ctx.fill();
 
       ctx.setLineDash(!isSel && isYellow ? [5, 4] : []);
       ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = isSel ? 2.2 : 1.25;
+      ctx.lineWidth = isSel ? 2.2 : 1.3;
       ctx.stroke();
       ctx.setLineDash([]);
 
-      const cLen = Math.min(14, Math.min(w, h) * 0.34);
+      const cLen = Math.min(13, Math.min(w, h) * 0.34);
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(x, y + cLen); ctx.lineTo(x, y); ctx.lineTo(x + cLen, y);
@@ -400,40 +470,40 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
       ctx.moveTo(x, y + h - cLen); ctx.lineTo(x, y + h); ctx.lineTo(x + cLen, y + h);
       ctx.moveTo(x + w - cLen, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - cLen);
 
-      ctx.strokeStyle = isSel ? 'rgba(7, 15, 11, 0.85)' : 'rgba(7, 15, 11, 0.65)';
-      ctx.lineWidth = isSel ? 5.0 : 4.0;
+      ctx.strokeStyle = 'rgba(8, 16, 11, 0.72)';
+      ctx.lineWidth = isSel ? 4.8 : 3.8;
       ctx.stroke();
 
       ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = isSel ? 3.5 : 2.75;
+      ctx.lineWidth = isSel ? 3.2 : 2.5;
       ctx.stroke();
       ctx.restore();
     }
 
     if (state.showLabels || isSel) {
-      const sym = det.symptom || det.morphotype;
-      const text = `#${i + 1} ${sym.shortLabel} ${Math.round(det.confidence * 100)}%`;
+      const sym = det.symptom;
+      const text = `${sym.shortLabel} ${Math.round(det.confidence * 100)}%`;
       ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       const tw = ctx.measureText(text).width;
-      const padH = 7.5;
-      const glyphSpace = 11;
+      const padH = 7;
+      const glyphSpace = 10;
       const badgeW = tw + padH * 2 + glyphSpace;
-      const badgeH = 20;
+      const badgeH = 19;
       const bx = Math.min(Math.max(2, x), Math.max(2, cssW - badgeW - 2));
       const by = y - badgeH - 4 >= 2 ? y - badgeH - 4 : Math.min(cssH - badgeH - 2, y + h + 4);
 
-      ctx.fillStyle = isSel ? '#edf5f0' : 'rgba(7, 15, 11, 0.92)';
+      ctx.fillStyle = isSel ? '#edf4ef' : 'rgba(8, 16, 11, 0.90)';
       ctx.strokeStyle = isSel ? '#ffffff' : classColor;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.roundRect(bx, by, badgeW, badgeH, 999);
       ctx.fill();
       ctx.stroke();
 
       const markerColor = isSel ? (isYellow ? '#b45309' : '#b91c1c') : classColor;
-      drawBadgeMarker(ctx, bx + padH + 3, by + badgeH * 0.5, isYellow, markerColor);
+      drawBadgeMarker(ctx, bx + padH + 2.5, by + badgeH * 0.5, isYellow, markerColor);
 
-      ctx.fillStyle = isSel ? '#070f0b' : '#edf5f0';
+      ctx.fillStyle = isSel ? '#08100b' : '#edf4ef';
       ctx.textBaseline = 'middle';
       ctx.fillText(text, bx + padH + glyphSpace, by + badgeH * 0.5 + 0.5);
     }
@@ -442,7 +512,7 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
 
 function renderLesionControls() {
   const detections = state.result?.detections || [];
-  els.sourceTag.textContent = state.sourceLabel || 'Specimen';
+  els.sourceTag.textContent = state.sourceLabel || 'Leaf Photo';
 
   if (detections.length === 0) {
     els.lesionStrip.hidden = true;
@@ -456,7 +526,7 @@ function renderLesionControls() {
   const allBtn = document.createElement('button');
   allBtn.type = 'button';
   allBtn.className = `lesion-chip${state.selectedIndex === null ? ' is-active' : ''}`;
-  allBtn.textContent = `All Sickness (${detections.length})`;
+  allBtn.textContent = `All (${detections.length})`;
   allBtn.addEventListener('click', () => {
     state.selectedIndex = null;
     paintSpecimenCanvas();
@@ -469,7 +539,6 @@ function renderLesionControls() {
     chip.type = 'button';
     const active = state.selectedIndex === idx;
     const isYellow = isYellowingDetection(d);
-    const sym = d.symptom || d.morphotype;
     chip.className = `lesion-chip${active ? ' is-active' : ''}`;
 
     const glyph = document.createElement('span');
@@ -477,11 +546,12 @@ function renderLesionControls() {
     glyph.setAttribute('aria-hidden', 'true');
 
     const txt = document.createElement('span');
-    txt.textContent = `#${idx + 1} ${sym.shortLabel} ${Math.round(d.confidence * 100)}%`;
+    txt.textContent = `${d.symptom.shortLabel} ${Math.round(d.confidence * 100)}%`;
 
     chip.append(glyph, txt);
     chip.addEventListener('click', () => {
       state.selectedIndex = active ? null : idx;
+      if (state.sheetMode === 'expanded') setSheetMode('peek');
       paintSpecimenCanvas();
       renderLesionControls();
     });
@@ -490,14 +560,11 @@ function renderLesionControls() {
 
   if (state.selectedIndex !== null && detections[state.selectedIndex]) {
     const d = detections[state.selectedIndex];
-    const sym = d.symptom || d.morphotype;
-    const imgArea = (state.result.imageWidth || 640) * (state.result.imageHeight || 640);
-    const pct = (((d.box.width * d.box.height) / imgArea) * 100).toFixed(1);
     els.lesionInspector.hidden = false;
     els.lesionInspector.replaceChildren();
 
     const textSpan = document.createElement('span');
-    textSpan.textContent = `Zone #${state.selectedIndex + 1}: ${sym.label} (${sym.stageHint || 'RSSI cue'}) · ${(d.confidence * 100).toFixed(1)}% · ${pct}% of frame`;
+    textSpan.textContent = `${d.symptom.label} (${d.symptom.stageHint}) · ${Math.round(d.confidence * 100)}% match`;
 
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
@@ -521,48 +588,23 @@ function renderDiagnosisPanel() {
   const r = state.result;
   if (!a || !r) return;
 
-  // Populate above-the-fold RSSI Stage jump pill inside specimen toolbar
-  els.stageVerdictPill.dataset.severity = a.severity.id;
-  els.stageVerdictPill.replaceChildren();
-  const vDot = document.createElement('span');
-  vDot.className = `pill-dot dot-${a.severity.id}`;
-  vDot.setAttribute('aria-hidden', 'true');
-  const vTxt = document.createElement('span');
-  vTxt.textContent = a.severity.pillLabel || `${a.severity.stageTag} · ${a.severity.shortLabel}`;
-  els.stageVerdictPill.append(vDot, vTxt);
-  els.stageVerdictPill.hidden = false;
-
-  els.severityBanner.dataset.severity = a.severity.id;
-  els.severityStagePill.textContent = a.severity.stageTag || `Stage ${a.stageIndex ?? 0}`;
-  els.severitySicknessProfile.textContent = a.severity.sicknessProfile || '';
+  els.severityStagePill.dataset.severity = a.severity.id;
+  els.severityStagePill.textContent = a.severity.badgeText;
+  els.spotSummary.textContent = a.spotSummary;
   els.severityHeading.textContent = a.severity.label;
   els.severityDesc.textContent = a.severity.description;
-  els.riskNumber.textContent = String(a.riskIndex);
+  els.firstStepText.textContent = a.severity.firstStep;
 
-  // Sync 4-Stage RSSI Infection Progression Track
   const activeStage = a.stageIndex ?? a.severity.stage ?? 0;
   els.stageTrack.dataset.severity = a.severity.id;
-  for (const stepEl of els.stageTrack.querySelectorAll('.stage-step')) {
+  for (const stepEl of els.stageTrack.querySelectorAll('.meter-step')) {
     const idx = Number(stepEl.dataset.step);
     const isCurrent = idx === activeStage;
     stepEl.classList.toggle('is-reached', idx <= activeStage);
     stepEl.classList.toggle('is-current', isCurrent);
-    if (isCurrent) {
-      stepEl.setAttribute('aria-current', 'step');
-    } else {
-      stepEl.removeAttribute('aria-current');
-    }
+    if (isCurrent) stepEl.setAttribute('aria-current', 'step');
+    else stepEl.removeAttribute('aria-current');
   }
-  els.stagingRationale.textContent = a.stagingRationale || '';
-
-  els.statStage.textContent = a.severity.stageTag || `Stage ${activeStage}`;
-  els.statYellowing.textContent =
-    a.yellowingCount > 0 ? `${a.yellowingCount} (${a.yellowingAreaPct.toFixed(1)}%)` : '0';
-  els.statSooty.textContent =
-    a.sootyMoldCount > 0 ? `${a.sootyMoldCount} (${a.sootyMoldAreaPct.toFixed(1)}%)` : '0';
-  els.statArea.textContent = `${a.affectedAreaPct.toFixed(1)}%`;
-  els.statConf.textContent = a.lesionCount > 0 ? `${(a.maxConfidence * 100).toFixed(1)}%` : '—';
-  els.statLatency.textContent = `${r.inferenceTimeMs}ms${r.deepScan ? ' · 2×' : ''}`;
 
   if (lastProtocolSeverityId !== a.severity.id || els.protocolList.childElementCount === 0) {
     lastProtocolSeverityId = a.severity.id;
@@ -591,6 +633,7 @@ function renderDiagnosisPanel() {
 function renderScoutingLog() {
   const count = state.history.length;
   els.logCount.textContent = String(count);
+  els.btnHistoryToggle.hidden = count === 0;
 
   if (count === 0) {
     els.logIncidence.textContent = 'No scans yet';
@@ -600,8 +643,7 @@ function renderScoutingLog() {
   }
 
   const infected = state.history.filter((r) => r.assessment.severity.id !== 'healthy').length;
-  const pct = Math.round((infected / count) * 100);
-  els.logIncidence.textContent = `${infected}/${count} RSSI-positive (${pct}%)`;
+  els.logIncidence.textContent = `${infected} of ${count} leaf scans showed RSSI signs`;
   els.logActions.hidden = false;
 
   els.logList.replaceChildren();
@@ -619,22 +661,21 @@ function renderScoutingLog() {
 
     const title = document.createElement('span');
     title.className = 'log-item-title';
-    title.textContent = `${rec.assessment.severity.stageTag} · ${rec.assessment.severity.shortLabel} — ${rec.sourceLabel}`;
+    title.textContent = `${rec.assessment.severity.shortLabel} — ${rec.sourceLabel}`;
 
     main.append(dot, title);
 
     const meta = document.createElement('span');
     meta.className = 'log-item-meta';
-    const hhmm = rec.timestamp.slice(11, 16);
-    meta.textContent = `${rec.assessment.yellowingCount}Y · ${rec.assessment.sootyMoldCount}M · ${hhmm}`;
+    meta.textContent = rec.timestamp.slice(11, 16);
 
     li.append(main, meta);
     const loadRecord = () => {
       stopCameraStream();
+      setHistoryOpen(false);
       state.activeRecordId = rec.id;
       state.sourceCanvas = rec.sourceCanvas;
       state.sourceLabel = rec.sourceLabel;
-      state.activePreset = rec.presetId;
       state.selectedIndex = null;
       els.fieldNote.value = rec.fieldNote || '';
 
@@ -651,10 +692,11 @@ function renderScoutingLog() {
         state.result.imageHeight,
       );
 
-      updateStageVisibility();
-      paintSpecimenCanvas();
-      renderLesionControls();
       renderDiagnosisPanel();
+      updateStageVisibility({ showSheet: true });
+      setSheetMode('peek', { resetScroll: true });
+      renderLesionControls();
+      paintSpecimenCanvas();
     };
     li.addEventListener('click', loadRecord);
     li.addEventListener('keydown', (e) => {
@@ -667,41 +709,19 @@ function renderScoutingLog() {
   }
 }
 
-async function loadUrlDebugSample(rawPresetId) {
-  const { renderPresetRgba, resolvePresetId, SAMPLE_PRESETS } = await import('./samples.js');
-  const canonical = resolvePresetId(rawPresetId);
-  const meta = SAMPLE_PRESETS.find((p) => p.id === canonical);
-  if (!meta) return;
-
-  const width = 640;
-  const height = 640;
-  const rgba = renderPresetRgba(canonical, width, height);
-  const off = createCpuCanvas(width, height);
-  off.getContext('2d', { willReadFrequently: true }).putImageData(
-    new ImageData(new Uint8ClampedArray(rgba), width, height),
-    0,
-    0,
-  );
-
-  await runScanFromCanvas(off, `Debug: ${meta.title}`, { presetId: canonical });
-}
-
 async function handleOnnxFile(file) {
   if (!file) return;
   els.btnLoadOnnx.disabled = true;
-  els.btnLoadOnnxLabel.textContent = 'Compiling ONNX…';
+  els.btnLoadOnnxLabel.textContent = 'Loading…';
   try {
     const buf = await file.arrayBuffer();
     await detector.loadModelBuffer(buf, file.name || 'best.onnx', { persist: true });
-    showToast(`Activated YOLOv8n weights (${file.name}).`);
+    showToast(`Loaded model (${file.name}).`);
     if (state.sourceCanvas) {
-      await runScanFromCanvas(state.sourceCanvas, state.sourceLabel, {
-        presetId: state.activePreset,
-        recordToLog: false,
-      });
+      await runScanFromCanvas(state.sourceCanvas, state.sourceLabel, { recordToLog: false });
     }
   } catch (err) {
-    showToast(`Could not load ONNX weights: ${err.message || err}`);
+    showToast(`Could not load .onnx file: ${err.message || err}`);
     syncEngineStatusUi(detector.getStatus());
   } finally {
     els.btnLoadOnnx.disabled = false;
@@ -712,16 +732,10 @@ async function decodeOrientedImage(file) {
   if (typeof createImageBitmap === 'function') {
     try {
       const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-      const scale = Math.min(1, MAX_DECODE_DIM / Math.max(bmp.width, bmp.height));
-      const w = Math.max(1, Math.round(bmp.width * scale));
-      const h = Math.max(1, Math.round(bmp.height * scale));
-      const off = createCpuCanvas(w, h);
-      off.getContext('2d', { willReadFrequently: true }).drawImage(bmp, 0, 0, w, h);
+      const off = rasterizeScaledSource(bmp, bmp.width, bmp.height);
       bmp.close?.();
       return off;
-    } catch (_) {
-      // Fall through to HTMLImageElement decoder
-    }
+    } catch (_) {}
   }
 
   const objUrl = URL.createObjectURL(file);
@@ -737,14 +751,7 @@ async function decodeOrientedImage(file) {
         img.onerror = () => reject(new Error('Unsupported image format'));
       });
     }
-    const natW = img.naturalWidth || img.width;
-    const natH = img.naturalHeight || img.height;
-    const scale = Math.min(1, MAX_DECODE_DIM / Math.max(natW, natH));
-    const w = Math.max(1, Math.round(natW * scale));
-    const h = Math.max(1, Math.round(natH * scale));
-    const off = createCpuCanvas(w, h);
-    off.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, w, h);
-    return off;
+    return rasterizeScaledSource(img, img.naturalWidth || img.width, img.naturalHeight || img.height);
   } finally {
     URL.revokeObjectURL(objUrl);
   }
@@ -760,16 +767,16 @@ async function handleImageFile(file, sourcePrefix = 'Photo') {
   const looksLikeImage =
     (file.type && file.type.startsWith('image/')) || IMAGE_EXT_RE.test(file.name || '');
   if (!looksLikeImage) {
-    showToast('Select a sugarcane leaf photo (JPEG/PNG/WebP/HEIC) or a YOLOv8n .onnx file.');
+    showToast('Please choose a clear leaf photo (JPG, PNG, WebP, or HEIC).');
     return;
   }
 
   try {
     const off = await decodeOrientedImage(file);
-    const cleanName = file.name ? file.name.replace(/\.[^.]+$/, '') : 'Leaf';
+    const cleanName = file.name ? file.name.replace(/\.[^.]+$/, '').slice(0, 18) : 'Leaf';
     await runScanFromCanvas(off, `${sourcePrefix}: ${cleanName}`);
   } catch (err) {
-    showToast(`Could not decode photo: ${err.message || err}`);
+    showToast(`Could not open photo: ${err.message || err}`);
   }
 }
 
@@ -813,6 +820,9 @@ async function startLiveCameraStream(preferredFacing = state.facingMode) {
 
 async function openScannerCamera() {
   if (state.cameraPending) return;
+  setTutorialOpen(false);
+  setSettingsOpen(false);
+  setHistoryOpen(false);
 
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     els.cameraInput.value = '';
@@ -835,6 +845,28 @@ async function openScannerCamera() {
   els.cameraInput.click();
 }
 
+function clearCurrentScan() {
+  stopCameraStream();
+  state.sourceCanvas = null;
+  state.result = null;
+  state.assessment = null;
+  state.selectedIndex = null;
+  els.leafCanvas.style.width = '';
+  els.leafCanvas.style.height = '';
+  setSheetMode('peek', { resetScroll: true });
+  updateStageVisibility({ showSheet: false });
+}
+
+function buildCurrentTextReport() {
+  return formatTextReport({
+    title: state.sourceLabel,
+    fieldNote: els.fieldNote.value,
+    engineName: detector.modelName,
+    assessment: state.assessment,
+    inferenceTimeMs: state.result.inferenceTimeMs,
+  });
+}
+
 function downloadBlob(filename, content, mimeType) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -847,7 +879,7 @@ function downloadBlob(filename, content, mimeType) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// Event wiring
+// --- Event Wiring ---
 els.themeToggle.addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   document.documentElement.dataset.theme = next;
@@ -857,25 +889,103 @@ els.themeToggle.addEventListener('click', () => {
 });
 
 els.btnModelDrawer.addEventListener('click', () => {
-  const nextOpen = els.calibrationDrawer.hidden;
-  setDrawerOpen(nextOpen, { scrollIfEmpty: true });
+  setSettingsOpen(els.calibrationDrawer.hidden);
+});
+els.btnCloseSettings.addEventListener('click', () => setSettingsOpen(false));
+
+els.btnHistoryToggle.addEventListener('click', () => {
+  setHistoryOpen(els.scoutingDrawer.hidden);
+});
+els.btnCloseHistory.addEventListener('click', () => setHistoryOpen(false));
+
+// Always-on-top floating sheet controls (minimized <-> peek <-> expanded)
+els.btnSheetMinimize.addEventListener('click', (e) => {
+  e.stopPropagation();
+  setSheetMode(state.sheetMode === 'minimized' ? 'peek' : 'minimized');
 });
 
-els.toggleCalibrate.addEventListener('click', () => {
-  const nextOpen = els.calibrationDrawer.hidden;
-  setDrawerOpen(nextOpen);
+els.btnSheetToggle.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (state.sheetMode === 'minimized') setSheetMode('peek');
+  else if (state.sheetMode === 'peek') setSheetMode('expanded');
+  else setSheetMode('peek');
+});
+
+els.sheetHeader.addEventListener('click', (e) => {
+  if (e.target.closest('button')) return;
+  if (state.sheetMode === 'minimized') setSheetMode('peek');
+});
+
+els.btnExpandSteps.addEventListener('click', () => {
+  setSheetMode(state.sheetMode === 'expanded' ? 'peek' : 'expanded');
+});
+
+els.sheetScrim.addEventListener('click', () => {
+  if (state.sheetMode === 'expanded') setSheetMode('peek');
+});
+
+let touchStartY = null;
+els.sheetHeader.addEventListener('touchstart', (e) => {
+  touchStartY = e.touches[0]?.clientY ?? null;
+}, { passive: true });
+els.sheetHeader.addEventListener('touchend', (e) => {
+  if (touchStartY === null) return;
+  const dy = (e.changedTouches[0]?.clientY ?? touchStartY) - touchStartY;
+  touchStartY = null;
+  if (dy < -22) {
+    setSheetMode(state.sheetMode === 'minimized' ? 'peek' : 'expanded');
+  } else if (dy > 22) {
+    setSheetMode(state.sheetMode === 'expanded' ? 'peek' : 'minimized');
+  }
+}, { passive: true });
+
+// Tutorial modal controls
+els.btnHelp.addEventListener('click', () => {
+  setTutorialOpen(els.tutorialModal.hidden);
+});
+els.btnTutorialClose.addEventListener('click', () => setTutorialOpen(false));
+els.btnTutorialGotit.addEventListener('click', () => setTutorialOpen(false));
+els.btnTutorialScan.addEventListener('click', () => {
+  setTutorialOpen(false);
+  openScannerCamera();
+});
+els.tutorialModal.addEventListener('click', (e) => {
+  if (e.target === els.tutorialModal) setTutorialOpen(false);
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!els.tutorialModal.hidden) {
+    setTutorialOpen(false);
+    return;
+  }
+  if (!els.calibrationDrawer.hidden) {
+    setSettingsOpen(false);
+    return;
+  }
+  if (!els.scoutingDrawer.hidden) {
+    setHistoryOpen(false);
+    return;
+  }
+  if (state.selectedIndex !== null) {
+    state.selectedIndex = null;
+    paintSpecimenCanvas();
+    renderLesionControls();
+    return;
+  }
+  if (state.sourceCanvas && !els.diagnosisPanel.hidden) {
+    if (state.sheetMode === 'expanded') setSheetMode('peek');
+    else if (state.sheetMode === 'peek') setSheetMode('minimized');
+  }
 });
 
 els.toggleDeepScan.addEventListener('click', async () => {
   state.deepScan = !state.deepScan;
   els.toggleDeepScan.classList.toggle('is-active', state.deepScan);
   els.toggleDeepScan.setAttribute('aria-pressed', String(state.deepScan));
-  els.toggleDeepScan.textContent = state.deepScan ? 'On · 2×' : 'Off';
+  els.toggleDeepScan.textContent = state.deepScan ? 'On' : 'Off';
   if (state.sourceCanvas) {
-    await runScanFromCanvas(state.sourceCanvas, state.sourceLabel, {
-      presetId: state.activePreset,
-      recordToLog: false,
-    });
+    await runScanFromCanvas(state.sourceCanvas, state.sourceLabel, { recordToLog: false });
   }
 });
 
@@ -891,12 +1001,9 @@ els.onnxInput.addEventListener('change', (e) => {
 
 els.btnClearOnnx.addEventListener('click', async () => {
   await detector.clearCustomModel();
-  showToast('Restored bundled YOLOv8n ONNX weights.');
+  showToast('Restored built-in leaf model.');
   if (state.sourceCanvas) {
-    await runScanFromCanvas(state.sourceCanvas, state.sourceLabel, {
-      presetId: state.activePreset,
-      recordToLog: false,
-    });
+    await runScanFromCanvas(state.sourceCanvas, state.sourceLabel, { recordToLog: false });
   }
 });
 
@@ -905,26 +1012,18 @@ els.btnColabConnect.addEventListener('click', async () => {
   els.btnColabConnect.disabled = true;
   try {
     const status = await detector.connectColabEndpoint(raw);
-    showToast(
-      status.mode === 'colab'
-        ? 'Connected to Google Colab YOLOv8n GPU tunnel.'
-        : 'Cleared Colab tunnel URL.',
-    );
+    showToast(status.mode === 'colab' ? 'Connected to Colab GPU.' : 'Disconnected Colab link.');
     if (state.sourceCanvas) {
-      await runScanFromCanvas(state.sourceCanvas, state.sourceLabel, {
-        presetId: state.activePreset,
-        recordToLog: false,
-      });
+      await runScanFromCanvas(state.sourceCanvas, state.sourceLabel, { recordToLog: false });
     }
   } catch (err) {
-    showToast(`Invalid Colab URL: ${err.message || err}`);
+    showToast(`Invalid link: ${err.message || err}`);
   } finally {
     els.btnColabConnect.disabled = false;
   }
 });
 
 els.btnCamera.addEventListener('click', openScannerCamera);
-
 els.stageEmpty.addEventListener('click', openScannerCamera);
 els.stageEmpty.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') {
@@ -943,11 +1042,7 @@ els.btnShutter.addEventListener('click', () => {
   const targetAspect = vpRect.width > 0 && vpRect.height > 0 ? vpRect.width / vpRect.height : vw / vh;
   const videoAspect = vw / vh;
 
-  let sx = 0;
-  let sy = 0;
-  let sw = vw;
-  let sh = vh;
-
+  let sx = 0, sy = 0, sw = vw, sh = vh;
   if (videoAspect > targetAspect) {
     sw = Math.round(vh * targetAspect);
     sx = Math.round((vw - sw) * 0.5);
@@ -961,7 +1056,7 @@ els.btnShutter.addEventListener('click', () => {
   const outH = Math.max(1, Math.round(sh * scale));
   const off = createCpuCanvas(outW, outH);
   off.getContext('2d', { willReadFrequently: true }).drawImage(v, sx, sy, sw, sh, 0, 0, outW, outH);
-  runScanFromCanvas(off, 'Camera Scan');
+  runScanFromCanvas(off, 'Camera');
 });
 
 els.btnCameraCancel.addEventListener('click', () => {
@@ -979,18 +1074,17 @@ els.btnCameraTorch.addEventListener('click', async () => {
     els.btnCameraTorch.classList.toggle('is-active', next);
     els.btnCameraTorch.setAttribute('aria-pressed', String(next));
   } catch (_) {
-    showToast('Flashlight unavailable on this camera lens.');
+    showToast('Flashlight not supported on this camera.');
   }
 });
 
 els.btnCameraFlip.addEventListener('click', async () => {
   if (state.cameraPending) return;
-  const nextFacing = state.facingMode === 'environment' ? 'user' : 'environment';
   state.cameraPending = true;
   try {
-    await startLiveCameraStream(nextFacing);
+    await startLiveCameraStream(state.facingMode === 'environment' ? 'user' : 'environment');
   } catch (_) {
-    showToast('Could not switch camera lens.');
+    showToast('Could not switch camera.');
   } finally {
     state.cameraPending = false;
   }
@@ -1002,7 +1096,6 @@ document.addEventListener('visibilitychange', () => {
     updateStageVisibility();
   }
 });
-
 window.addEventListener('pagehide', () => {
   if (state.mediaStream) stopCameraStream();
 });
@@ -1026,15 +1119,14 @@ els.stage.addEventListener('dragover', (e) => {
   e.preventDefault();
   els.stage.classList.add('is-dragover');
 });
-els.stage.addEventListener('dragleave', () => {
-  els.stage.classList.remove('is-dragover');
-});
+els.stage.addEventListener('dragleave', () => els.stage.classList.remove('is-dragover'));
 els.stage.addEventListener('drop', (e) => {
   e.preventDefault();
   els.stage.classList.remove('is-dragover');
   const file = e.dataTransfer?.files?.[0];
-  if (file) handleImageFile(file, 'Dropped');
+  if (file) handleImageFile(file, 'Photo');
 });
+
 window.addEventListener('paste', (e) => {
   const items = e.clipboardData?.items;
   if (!items) return;
@@ -1060,12 +1152,7 @@ els.leafCanvas.addEventListener('click', (e) => {
   let smallestArea = Infinity;
   result.detections.forEach((d, idx) => {
     const { left, top, width, height } = d.box;
-    if (
-      px >= left - slop &&
-      px <= left + width + slop &&
-      py >= top - slop &&
-      py <= top + height + slop
-    ) {
+    if (px >= left - slop && px <= left + width + slop && py >= top - slop && py <= top + height + slop) {
       const area = width * height;
       if (area < smallestArea) {
         smallestArea = area;
@@ -1075,6 +1162,9 @@ els.leafCanvas.addEventListener('click', (e) => {
   });
 
   state.selectedIndex = hitIdx === state.selectedIndex ? null : hitIdx;
+  if (state.selectedIndex !== null && state.sheetMode === 'expanded') {
+    setSheetMode('peek');
+  }
   paintSpecimenCanvas();
   renderLesionControls();
 });
@@ -1093,21 +1183,17 @@ els.toggleLabels.addEventListener('click', () => {
   paintSpecimenCanvas();
 });
 
-els.btnClear.addEventListener('click', () => {
-  stopCameraStream();
-  state.sourceCanvas = null;
-  state.result = null;
-  state.assessment = null;
-  state.activePreset = null;
-  state.selectedIndex = null;
-  updateStageVisibility();
+els.btnClear.addEventListener('click', clearCurrentScan);
+els.btnNewScan.addEventListener('click', () => {
+  clearCurrentScan();
+  openScannerCamera();
 });
 
 function syncPresetHighlight() {
-  for (const btn of els.calibrationDrawer.querySelectorAll('.preset-group .chip-btn')) {
-    const c = Number(btn.dataset.conf);
-    const u = Number(btn.dataset.iou);
-    const match = Math.abs(state.confThreshold - c) < 0.015 && Math.abs(state.iouThreshold - u) < 0.015;
+  for (const btn of els.calibrationDrawer.querySelectorAll('.preset-row .chip-btn')) {
+    const match =
+      Math.abs(state.confThreshold - Number(btn.dataset.conf)) < 0.015 &&
+      Math.abs(state.iouThreshold - Number(btn.dataset.iou)) < 0.015;
     btn.classList.toggle('is-active', match);
   }
 }
@@ -1127,7 +1213,7 @@ els.iouSlider.addEventListener('input', (e) => {
 });
 
 els.calibrationDrawer.addEventListener('click', (e) => {
-  const btn = e.target.closest('.preset-group .chip-btn');
+  const btn = e.target.closest('.preset-row .chip-btn');
   if (!btn) return;
   state.confThreshold = Number(btn.dataset.conf);
   state.iouThreshold = Number(btn.dataset.iou);
@@ -1146,15 +1232,8 @@ els.fieldNote.addEventListener('input', (e) => {
 
 els.btnDownloadTxt.addEventListener('click', () => {
   if (!state.assessment || !state.result) return;
-  const txt = formatTextReport({
-    title: state.sourceLabel,
-    fieldNote: els.fieldNote.value,
-    engineName: detector.modelName,
-    assessment: state.assessment,
-    inferenceTimeMs: state.result.inferenceTimeMs,
-  });
-  downloadBlob(`rssi-severity-${Date.now()}.txt`, txt, 'text/plain;charset=utf-8');
-  showToast('Downloaded RSSI severity report (.txt).');
+  downloadBlob(`rssi-report-${Date.now()}.txt`, buildCurrentTextReport(), 'text/plain;charset=utf-8');
+  showToast('Saved text report.');
 });
 
 els.btnDownloadJson.addEventListener('click', () => {
@@ -1167,52 +1246,68 @@ els.btnDownloadJson.addEventListener('click', () => {
     detections: state.result.detections,
     inferenceTimeMs: state.result.inferenceTimeMs,
   });
-  downloadBlob(`rssi-severity-${Date.now()}.json`, json, 'application/json;charset=utf-8');
-  showToast('Downloaded RSSI telemetry (.json).');
+  downloadBlob(`rssi-report-${Date.now()}.json`, json, 'application/json;charset=utf-8');
+  showToast('Saved JSON report.');
 });
 
 els.btnShare.addEventListener('click', async () => {
   if (!state.assessment || !state.result || !navigator.share) return;
-  const txt = formatTextReport({
-    title: state.sourceLabel,
-    fieldNote: els.fieldNote.value,
-    engineName: detector.modelName,
-    assessment: state.assessment,
-    inferenceTimeMs: state.result.inferenceTimeMs,
-  });
   try {
-    await navigator.share({ title: state.sourceLabel, text: txt });
+    await navigator.share({ title: state.sourceLabel, text: buildCurrentTextReport() });
   } catch (_) {}
 });
 
 els.btnDownloadCsv.addEventListener('click', () => {
   if (state.history.length === 0) return;
-  const csv = formatSessionCsv(state.history);
-  downloadBlob(`rssi-session-${Date.now()}.csv`, csv, 'text/csv;charset=utf-8');
-  showToast('Downloaded session scouting log (.csv).');
+  downloadBlob(`rssi-scans-${Date.now()}.csv`, formatSessionCsv(state.history), 'text/csv;charset=utf-8');
+  showToast('Exported CSV log.');
 });
 
 els.btnClearLog.addEventListener('click', () => {
   for (const rec of state.history) {
-    if (rec.sourceCanvas && rec.sourceCanvas !== state.sourceCanvas) {
-      releaseCanvas(rec.sourceCanvas);
-    }
+    if (rec.sourceCanvas && rec.sourceCanvas !== state.sourceCanvas) releaseCanvas(rec.sourceCanvas);
   }
   state.history = [];
   renderScoutingLog();
+  setHistoryOpen(false);
 });
 
-window.addEventListener('resize', () => {
-  if (!state.sourceCanvas) return;
-  const w = els.stage.clientWidth || 0;
-  if (Math.abs(w - state.lastStageWidth) >= 2) {
+let paintRaf = 0;
+function scheduleCanvasRepaint() {
+  if (!state.sourceCanvas || paintRaf) return;
+  paintRaf = requestAnimationFrame(() => {
+    paintRaf = 0;
     paintSpecimenCanvas();
+  });
+}
+
+if (typeof ResizeObserver !== 'undefined') {
+  const ro = new ResizeObserver(scheduleCanvasRepaint);
+  ro.observe(els.canvasFit);
+  ro.observe(els.stage);
+}
+
+window.addEventListener('resize', scheduleCanvasRepaint, { passive: true });
+window.visualViewport?.addEventListener('resize', scheduleCanvasRepaint, { passive: true });
+window.matchMedia('(min-width: 880px)').addEventListener('change', (e) => {
+  if (!e.matches && state.sheetMode === 'expanded') {
+    setSheetMode('peek');
+  } else {
+    const sheetVisible = Boolean(state.sourceCanvas && !els.diagnosisPanel.hidden);
+    els.sheetScrim.hidden = e.matches || !(sheetVisible && state.sheetMode === 'expanded');
   }
+  scheduleCanvasRepaint();
+  requestAnimationFrame(scheduleCanvasRepaint);
+});
+
+els.workbench.addEventListener('click', () => {
+  if (!els.calibrationDrawer.hidden) setSettingsOpen(false);
+  if (!els.scoutingDrawer.hidden) setHistoryOpen(false);
 });
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=6').then((reg) => reg.update()).catch(() => {});
   });
 }
 
@@ -1222,9 +1317,30 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
     if (savedColab) els.colabUrl.value = savedColab;
   } catch (_) {}
 
+  const urlPreset = new URLSearchParams(window.location.search).get('sample');
+  if (!urlPreset) {
+    let hideTutorial = false;
+    try {
+      hideTutorial = localStorage.getItem(TUTORIAL_HIDE_KEY) === '1';
+    } catch (_) {}
+    if (!hideTutorial) {
+      setTutorialOpen(true);
+    }
+  }
+
   const status = await detector.init();
   syncEngineStatusUi(status);
 
-  const urlPreset = new URLSearchParams(window.location.search).get('sample');
-  if (urlPreset) await loadUrlDebugSample(urlPreset);
+  if (urlPreset) {
+    const { renderPresetRgba, resolvePresetId } = await import('./samples.js');
+    const canonical = resolvePresetId(urlPreset);
+    const rgba = renderPresetRgba(canonical, 640, 640);
+    const off = createCpuCanvas(640, 640);
+    off.getContext('2d', { willReadFrequently: true }).putImageData(
+      new ImageData(new Uint8ClampedArray(rgba), 640, 640),
+      0,
+      0,
+    );
+    await runScanFromCanvas(off, `Test: ${canonical}`);
+  }
 })();
