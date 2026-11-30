@@ -1,0 +1,12 @@
+.git
+.venv
+.vercel
+.impeccable
+node_modules
+colab
+test
+server.js
+DESIGN.md
+PRODUCT.md
+*.log
+.DS_Store

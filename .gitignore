@@ -6,8 +6,10 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Node & runtime caches
+# Node, Python & Vercel caches
 node_modules/
+.venv/
+.vercel/
 npm-debug.log*
 coverage/
 dist/
