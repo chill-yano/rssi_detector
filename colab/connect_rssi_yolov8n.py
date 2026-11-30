@@ -11,7 +11,7 @@ Companion Colab utilities for the Sugarcane Leaf Sickness -> RSSI Severity YOLOv
 # ==============================================================================
 # SNIPPET A: Export Phase-2 (or Phase-1) `best.pt` -> `rssi_yolov8n.onnx`
 # ==============================================================================
-from google.colab import drive, files
+from google.colab import drive, files # type: ignore
 from pathlib import Path
 from ultralytics import YOLO
 import shutil
