@@ -504,7 +504,9 @@ export function formatSessionCsv(records) {
     return [
       r.timestamp,
       escapeCsvCell(r.sourceLabel),
-      `Stage ${a.stageIndex ?? a.severity.stage ?? 0}`,
+      a.isLeaf === false || (a.stageIndex ?? 0) < 0
+        ? 'No Leaf'
+        : `Stage ${a.stageIndex ?? a.severity.stage ?? 0}`,
       escapeCsvCell(a.severity.shortLabel),
       a.yellowingCount,
       a.sootyMoldCount,

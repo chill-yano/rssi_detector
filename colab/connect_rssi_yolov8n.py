@@ -15,6 +15,7 @@ drive.mount("/content/drive")
 RUNS = Path("/content/drive/MyDrive/RSSI_Sugarcane_YOLOv8n_Dataset/runs")
 
 for candidate in [
+    RUNS / "yolov8n_rssi_v4_4500_ood/weights/best.pt",
     RUNS / "yolov8n_rssi_v4_ood_hardened/weights/best.pt",
     RUNS / "yolov8n_rssi_v3_expanded/weights/best.pt",
     RUNS / "yolov8n_rssi_phase2/weights/best.pt",

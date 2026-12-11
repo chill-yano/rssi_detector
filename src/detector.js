@@ -165,7 +165,10 @@ export function analyzeLeafPresence(rgba, width, height, bounds = null) {
   let chloroticCells = 0;
   let coolLedCells = 0;
   let skinCells = 0;
+  let darkChassisCells = 0;
   let lumaSum = 0;
+  let foliarLumaSum = 0;
+  let foliarLumaSqSum = 0;
 
   for (let gy = 0; gy < gh; gy++) {
     const py = Math.min(height - 1, y0 + Math.floor(((gy + 0.5) * activeH) / gh));
@@ -175,15 +178,26 @@ export function analyzeLeafPresence(rgba, width, height, bounds = null) {
       const r = rgba[off];
       const g = rgba[off + 1];
       const b = rgba[off + 2];
-      lumaSum += 0.299 * r + 0.587 * g + 0.114 * b;
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      lumaSum += luma;
+
+      const maxCh = r > g ? (r > b ? r : b) : g > b ? g : b;
+      const minCh = r < g ? (r < b ? r : b) : g < b ? g : b;
+      if (luma < 58 && maxCh - minCh < 24) {
+        darkChassisCells++;
+      }
 
       const p = classifyFoliarPixel(r, g, b);
       const idx = gy * gw + gx;
       if (p.isGreen) {
         greenCells++;
+        foliarLumaSum += luma;
+        foliarLumaSqSum += luma * luma;
         sharedOodFoliar[idx] = 1;
       } else if (p.isChlorotic) {
         chloroticCells++;
+        foliarLumaSum += luma;
+        foliarLumaSqSum += luma * luma;
         sharedOodFoliar[idx] = 1;
       } else if (p.isArtificialCool) {
         coolLedCells++;
@@ -196,9 +210,15 @@ export function analyzeLeafPresence(rgba, width, height, bounds = null) {
   const meanLuma = lumaSum / total;
   const greenRatio = greenCells / total;
   const chloroticRatio = chloroticCells / total;
-  const foliarRatio = (greenCells + chloroticCells) / total;
+  const foliarCount = greenCells + chloroticCells;
+  const foliarRatio = foliarCount / total;
   const coolLedRatio = coolLedCells / total;
   const skinRatio = skinCells / total;
+  const darkChassisRatio = darkChassisCells / total;
+  const foliarLumaMean = foliarCount > 0 ? foliarLumaSum / foliarCount : 0;
+  const foliarLumaVar =
+    foliarCount > 1 ? Math.max(0, foliarLumaSqSum / foliarCount - foliarLumaMean * foliarLumaMean) : 0;
+  const foliarLumaStd = Math.sqrt(foliarLumaVar);
 
   let bestCompCells = 0;
   let bestCompSpan = 0;
@@ -255,8 +275,13 @@ export function analyzeLeafPresence(rgba, width, height, bounds = null) {
   const largestCompRatio = bestCompCells / total;
   const hasChlorophyllOrElongatedYellowBlade =
     greenRatio >= 0.010 || (chloroticRatio >= 0.10 && bestAspect >= 1.65 && skinRatio < 0.30);
-  const notScreenOrKeyboard = !(coolLedRatio >= 0.12 && foliarRatio < 0.16);
+  const notScreenOrKeyboard = !(
+    coolLedRatio >= 0.08 &&
+    darkChassisRatio >= 0.28 &&
+    foliarRatio < 0.18
+  );
   const notPureHandOrFace = !(skinRatio >= 0.45 && largestCompRatio < 0.05);
+  const notFlatDigitalPaint = !(foliarRatio > 0.65 && foliarLumaStd < 3.5);
 
   const isLeaf =
     foliarRatio >= 0.042 &&
@@ -264,7 +289,8 @@ export function analyzeLeafPresence(rgba, width, height, bounds = null) {
     bestCompSpan >= 0.28 &&
     hasChlorophyllOrElongatedYellowBlade &&
     notScreenOrKeyboard &&
-    notPureHandOrFace;
+    notPureHandOrFace &&
+    notFlatDigitalPaint;
 
   return {
     isLeaf,
@@ -1165,7 +1191,7 @@ function parseEmbeddedOnnxCalibration(arrayBuffer) {
     const tailText = new TextDecoder('utf-8', { fatal: false }).decode(
       new Uint8Array(arrayBuffer, tailOffset),
     );
-    const match = tailText.match(/\{"optimal_conf":\{[^}]+\},"schema":"rssi_sickness_v[23]"\}/);
+    const match = tailText.match(/\{"optimal_conf":\{[^}]+\},"schema":"rssi_sickness_v\d+"[^}]*\}/);
     return match ? JSON.parse(match[0]) : null;
   } catch (_) {
     return null;

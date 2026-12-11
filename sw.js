@@ -1,14 +1,14 @@
-const SHELL_CACHE = 'rssi-shell-v7';
-const HEAVY_CACHE = 'rssi-heavy-v2';
+const SHELL_CACHE = 'rssi-shell-v8';
+const HEAVY_CACHE = 'rssi-heavy-v3';
 
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=7',
-  './manifest.json?v=7',
+  './styles.css?v=8',
+  './manifest.json?v=8',
   './favicon.svg?v=3',
   './favicon.png?v=3',
-  './src/app.js?v=7',
+  './src/app.js?v=8',
   './src/detector.js',
   './src/assessment.js',
   './assets/models/labels.txt',
@@ -56,8 +56,10 @@ self.addEventListener('fetch', (event) => {
   if (isHeavyImmutableAsset(url)) {
     event.respondWith(
       caches.open(HEAVY_CACHE).then(async (cache) => {
-        const hit = await cache.match(request);
-        if (hit) return hit;
+        if (request.cache !== 'reload' && request.cache !== 'no-store') {
+          const hit = await cache.match(request);
+          if (hit) return hit;
+        }
         const response = await fetch(request);
         if (response.ok || response.type === 'opaque') {
           cache.put(request, response.clone()).catch(() => {});

@@ -9,6 +9,7 @@ import {
   formatTextReport,
 } from '../src/assessment.js';
 import {
+  analyzeLeafPresence,
   calibrateNeuralCandidates,
   classifyFoliarPixel,
   createRssiDetector,
@@ -184,4 +185,79 @@ test('Report and CSV formatters output beginner-friendly prevention steps and es
   ]);
   assert.match(csv, /Stage 1,Early RSSI/);
   assert.match(csv, /"Check ""stool 4"""/);
+});
+
+test('Non-leaf OOD gate rejects dark RGB laptop/grey keycaps with No-Leaf prompt while allowing narrow outdoor leaves against blue sky', () => {
+  // 1. Simulate black ASUS TUF laptop deck + blue backlit keys + grey keycaps (R=162,G=168,B=158 -> exg=16!)
+  const laptop = new Uint8ClampedArray(640 * 640 * 4);
+  for (let y = 0; y < 640; y++) {
+    for (let x = 0; x < 640; x++) {
+      const o = (y * 640 + x) * 4;
+      if (y >= 80 && y <= 240 && (x % 42 < 36) && (y % 38 < 32)) {
+        laptop[o] = 35; laptop[o + 1] = 105; laptop[o + 2] = 240; laptop[o + 3] = 255; // blue backlit keyboard
+      } else if (y >= 410 && (x % 52 < 46) && (y % 48 < 42)) {
+        laptop[o] = 162; laptop[o + 1] = 168; laptop[o + 2] = 158; laptop[o + 3] = 255; // grey mechanical keycaps
+      } else {
+        laptop[o] = 26; laptop[o + 1] = 27; laptop[o + 2] = 29; laptop[o + 3] = 255; // matte black laptop chassis
+      }
+    }
+  }
+
+  assert.equal(classifyFoliarPixel(162, 168, 158).isGreen, false);
+  const oodCheck = analyzeLeafPresence(laptop, 640, 640);
+  assert.equal(oodCheck.isLeaf, false);
+  assert.equal(oodCheck.reason, 'no_sugarcane_leaf');
+
+  const detector = createRssiDetector();
+  const detRes = detector.detectRgba(laptop, 640, 640, { confThreshold: 0.25 });
+  assert.equal(detRes.isLeaf, false);
+  assert.equal(detRes.detections.length, 0);
+
+  const reapplied = detector.reapplyThresholds({ confThreshold: 0.05 });
+  assert.equal(reapplied.isLeaf, false);
+  assert.equal(reapplied.detections.length, 0);
+
+  // Even if YOLOv8n emits an 86% sooty_mold box on the laptop, calibrateNeuralCandidates drops it
+  const survived = calibrateNeuralCandidates(
+    [{ box: { left: 70, top: 90, width: 490, height: 360 }, classIndex: 0, score: 0.86 }],
+    laptop,
+    { padX: 0, padY: 0, scale: 1, imageWidth: 640, imageHeight: 640 },
+  );
+  assert.equal(survived.length, 0);
+
+  const noLeafAssessment = evaluateAssessment(detRes.detections, 640, 640, {
+    isLeaf: detRes.isLeaf,
+    leafReason: detRes.leafReason,
+  });
+  assert.equal(noLeafAssessment.isLeaf, false);
+  assert.equal(noLeafAssessment.severity.id, 'no_leaf');
+  assert.equal(noLeafAssessment.stageIndex, -1);
+  assert.match(noLeafAssessment.severity.label, /Please Scan a Sugarcane Leaf/);
+
+  // 2. Pitch-dark / covered camera lens -> too_dark guidance
+  const darkBuf = new Uint8ClampedArray(640 * 640 * 4);
+  for (let i = 0; i < darkBuf.length; i += 4) {
+    darkBuf[i] = 8; darkBuf[i + 1] = 10; darkBuf[i + 2] = 9; darkBuf[i + 3] = 255;
+  }
+  const darkCheck = analyzeLeafPresence(darkBuf, 640, 640);
+  assert.equal(darkCheck.isLeaf, false);
+  assert.equal(darkCheck.reason, 'too_dark');
+  const darkAssessment = evaluateAssessment([], 640, 640, { isLeaf: false, leafReason: darkCheck.reason });
+  assert.match(darkAssessment.severity.description, /too dark/i);
+
+  // 3. Narrow outdoor sugarcane leaf held against bright blue sky MUST pass isLeaf: true
+  const skyLeaf = new Uint8ClampedArray(640 * 640 * 4);
+  for (let y = 0; y < 640; y++) {
+    for (let x = 0; x < 640; x++) {
+      const o = (y * 640 + x) * 4;
+      if (x >= 285 && x <= 345) {
+        const vein = (x % 6 === 0) ? -14 : 8;
+        skyLeaf[o] = 62 + vein; skyLeaf[o + 1] = 158 + vein; skyLeaf[o + 2] = 54; skyLeaf[o + 3] = 255;
+      } else {
+        skyLeaf[o] = 115; skyLeaf[o + 1] = 178; skyLeaf[o + 2] = 245; skyLeaf[o + 3] = 255; // bright blue sky
+      }
+    }
+  }
+  const skyCheck = analyzeLeafPresence(skyLeaf, 640, 640);
+  assert.equal(skyCheck.isLeaf, true);
 });

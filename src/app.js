@@ -97,6 +97,9 @@ const els = {
   firstStepText: document.getElementById('first-step-text'),
   btnExpandSteps: document.getElementById('btn-expand-steps'),
   expandStepsLabel: document.getElementById('expand-steps-label'),
+  noLeafActions: document.getElementById('no-leaf-actions'),
+  btnRetryCamera: document.getElementById('btn-retry-camera'),
+  btnRetryUpload: document.getElementById('btn-retry-upload'),
   sheetMore: document.getElementById('sheet-more'),
   protocolList: document.getElementById('protocol-list'),
   fieldNote: document.getElementById('field-note'),
@@ -162,7 +165,13 @@ function isYellowingDetection(det) {
 }
 
 function setSheetMode(mode, { resetScroll = false } = {}) {
-  const validMode = mode === 'minimized' || mode === 'expanded' ? mode : 'peek';
+  const isNoLeaf = state.assessment?.isLeaf === false || state.assessment?.severity?.id === 'no_leaf';
+  const validMode =
+    mode === 'minimized'
+      ? 'minimized'
+      : mode === 'expanded' && !isNoLeaf
+        ? 'expanded'
+        : 'peek';
   state.sheetMode = validMode;
 
   const isMin = validMode === 'minimized';
@@ -297,11 +306,14 @@ async function runScanFromCanvas(offscreen, label, { recordToLog = true } = {}) 
 
   if (seq !== state.scanSeq) return;
 
-  const assessment = evaluateAssessment(result.detections, width, height);
+  const assessment = evaluateAssessment(result.detections, width, height, {
+    isLeaf: result.isLeaf !== false,
+    leafReason: result.leafReason || 'ok',
+  });
   state.result = result;
   state.assessment = assessment;
 
-  if (recordToLog) {
+  if (recordToLog && assessment.isLeaf !== false) {
     els.fieldNote.value = '';
     const record = {
       id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -321,7 +333,9 @@ async function runScanFromCanvas(offscreen, label, { recordToLog = true } = {}) 
         releaseCanvas(evicted.sourceCanvas);
       }
     }
-  } else {
+  } else if (recordToLog) {
+    state.activeRecordId = null;
+  } else if (assessment.isLeaf !== false) {
     const rec = state.history.find((r) => r.id === state.activeRecordId);
     if (rec) {
       rec.cacheSnapshot = detector.exportCacheSnapshot();
@@ -336,6 +350,9 @@ async function runScanFromCanvas(offscreen, label, { recordToLog = true } = {}) 
   renderLesionControls();
   paintSpecimenCanvas();
   renderScoutingLog();
+  if (assessment.isLeaf === false) {
+    requestAnimationFrame(() => els.btnRetryCamera.focus({ preventScroll: true }));
+  }
 }
 
 function reapplyCurrentThresholds() {
@@ -346,7 +363,12 @@ function reapplyCurrentThresholds() {
   });
   if (!updated) return;
 
-  const assessment = evaluateAssessment(updated.detections, updated.imageWidth, updated.imageHeight);
+  const isLeaf = updated.isLeaf !== false && state.result?.isLeaf !== false;
+  const leafReason = updated.leafReason || state.result?.leafReason || 'ok';
+  const assessment = evaluateAssessment(updated.detections, updated.imageWidth, updated.imageHeight, {
+    isLeaf,
+    leafReason,
+  });
   state.result = updated;
   state.assessment = assessment;
   if (state.selectedIndex !== null && state.selectedIndex >= updated.detections.length) {
@@ -421,7 +443,7 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
   ctx.clearRect(0, 0, cssW, cssH);
   ctx.drawImage(src, 0, 0, cssW, cssH);
 
-  if (!detectionsOnly || !state.result) return;
+  if (!detectionsOnly || !state.result || state.assessment?.isLeaf === false) return;
 
   const sx = cssW / src.width;
   const sy = cssH / src.height;
@@ -512,9 +534,16 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
 
 function renderLesionControls() {
   const detections = state.result?.detections || [];
+  const isNoLeaf = state.assessment?.isLeaf === false;
   els.sourceTag.textContent = state.sourceLabel || 'Leaf Photo';
+  els.toggleBoxes.hidden = isNoLeaf;
+  els.toggleLabels.hidden = isNoLeaf;
+  els.leafCanvas.setAttribute(
+    'aria-label',
+    isNoLeaf ? 'Photo rejected — no sugarcane leaf detected' : 'Scanned sugarcane leaf',
+  );
 
-  if (detections.length === 0) {
+  if (isNoLeaf || detections.length === 0) {
     els.lesionStrip.hidden = true;
     els.lesionInspector.hidden = true;
     return;
@@ -588,11 +617,25 @@ function renderDiagnosisPanel() {
   const r = state.result;
   if (!a || !r) return;
 
+  const isNoLeaf = a.isLeaf === false || a.severity.id === 'no_leaf';
+  const kind = isNoLeaf ? 'no_leaf' : 'leaf';
+  els.diagnosisPanel.dataset.resultKind = kind;
+  document.body.dataset.resultKind = kind;
+  els.noLeafActions.hidden = !isNoLeaf;
+  els.btnSheetToggle.hidden = isNoLeaf;
+
   els.severityStagePill.dataset.severity = a.severity.id;
   els.severityStagePill.textContent = a.severity.badgeText;
   els.spotSummary.textContent = a.spotSummary;
   els.severityHeading.textContent = a.severity.label;
   els.severityDesc.textContent = a.severity.description;
+
+  if (isNoLeaf) {
+    lastProtocolSeverityId = '';
+    els.protocolList.replaceChildren();
+    return;
+  }
+
   els.firstStepText.textContent = a.severity.firstStep;
 
   const activeStage = a.stageIndex ?? a.severity.stage ?? 0;
@@ -642,7 +685,7 @@ function renderScoutingLog() {
     return;
   }
 
-  const infected = state.history.filter((r) => r.assessment.severity.id !== 'healthy').length;
+  const infected = state.history.filter((r) => (r.assessment.stageIndex ?? 0) > 0).length;
   els.logIncidence.textContent = `${infected} of ${count} leaf scans showed RSSI signs`;
   els.logActions.hidden = false;
 
@@ -690,6 +733,10 @@ function renderScoutingLog() {
         state.result.detections,
         state.result.imageWidth,
         state.result.imageHeight,
+        {
+          isLeaf: state.result.isLeaf !== false,
+          leafReason: state.result.leafReason || 'ok',
+        },
       );
 
       renderDiagnosisPanel();
@@ -853,6 +900,12 @@ function clearCurrentScan() {
   state.selectedIndex = null;
   els.leafCanvas.style.width = '';
   els.leafCanvas.style.height = '';
+  delete document.body.dataset.resultKind;
+  delete els.diagnosisPanel.dataset.resultKind;
+  els.noLeafActions.hidden = true;
+  els.btnSheetToggle.hidden = false;
+  els.toggleBoxes.hidden = false;
+  els.toggleLabels.hidden = false;
   setSheetMode('peek', { resetScroll: true });
   updateStageVisibility({ showSheet: false });
 }
@@ -1104,6 +1157,14 @@ els.btnUpload.addEventListener('click', () => {
   els.fileInput.value = '';
   els.fileInput.click();
 });
+els.btnRetryCamera.addEventListener('click', () => {
+  clearCurrentScan();
+  openScannerCamera();
+});
+els.btnRetryUpload.addEventListener('click', () => {
+  els.fileInput.value = '';
+  els.fileInput.click();
+});
 
 els.cameraInput.addEventListener('change', (e) => {
   const file = e.target.files?.[0];
@@ -1141,7 +1202,7 @@ window.addEventListener('paste', (e) => {
 
 els.leafCanvas.addEventListener('click', (e) => {
   const result = state.result;
-  if (!result || result.detections.length === 0) return;
+  if (!result || state.assessment?.isLeaf === false || result.detections.length === 0) return;
 
   const rect = els.leafCanvas.getBoundingClientRect();
   const px = ((e.clientX - rect.left) / rect.width) * result.imageWidth;
@@ -1307,7 +1368,7 @@ els.workbench.addEventListener('click', () => {
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=6').then((reg) => reg.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=8').then((reg) => reg.update()).catch(() => {});
   });
 }
 

@@ -1034,11 +1034,16 @@ html[data-theme="dark"] .icon-sun { display: none; }
   color: var(--sev-noleaf-ink);
 }
 
+.result-sheet[data-result-kind="no_leaf"] .sheet-grabber,
 .result-sheet[data-result-kind="no_leaf"] .severity-meter,
 .result-sheet[data-result-kind="no_leaf"] .first-step-line,
 .result-sheet[data-result-kind="no_leaf"] .btn-expand-steps,
 .result-sheet[data-result-kind="no_leaf"] .sheet-more {
   display: none !important;
+}
+
+.result-sheet[data-result-kind="no_leaf"] .sheet-header {
+  padding-top: 12px;
 }
 
 .no-leaf-actions {
@@ -1531,19 +1536,20 @@ body[data-state="result"] .stage-column {
     margin: 0;
   }
 
-  .result-sheet[data-sheet-mode="peek"],
-  .result-sheet[data-sheet-mode="expanded"] {
+  .result-sheet:not([data-result-kind="no_leaf"])[data-sheet-mode="peek"],
+  .result-sheet:not([data-result-kind="no_leaf"])[data-sheet-mode="expanded"] {
     top: calc(var(--topbar-h) + 18px + env(safe-area-inset-top));
     max-height: none;
   }
 
-  .result-sheet[data-sheet-mode="minimized"] {
+  .result-sheet[data-sheet-mode="minimized"],
+  .result-sheet[data-result-kind="no_leaf"] {
     top: auto;
     max-height: none;
   }
 
   /* Reveal prevention steps on desktop via CSS without mutating JS sheetMode */
-  .result-sheet:not([data-sheet-mode="minimized"]) .sheet-more {
+  .result-sheet:not([data-sheet-mode="minimized"]):not([data-result-kind="no_leaf"]) .sheet-more {
     display: flex !important;
   }
 
@@ -1581,6 +1587,9 @@ body[data-state="result"] .stage-column {
   .sheet-min-btn,
   .btn-expand-steps {
     min-height: 44px;
+  }
+  .btn-retry {
+    min-height: 48px;
   }
   .icon-btn {
     width: 44px;
