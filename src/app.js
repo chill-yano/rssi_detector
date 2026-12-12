@@ -164,8 +164,10 @@ function releaseCanvas(c) {
   c.height = 0;
 }
 
-function isYellowingDetection(det) {
-  return det.symptom?.id === 'yellowing' || det.classIndex === 1;
+function getDetectionKind(det) {
+  if (det.symptom?.id === 'rssi_scale' || det.classIndex === 2) return 'scale';
+  if (det.symptom?.id === 'yellowing' || det.classIndex === 1) return 'yellowing';
+  return 'sooty';
 }
 
 function setSheetMode(mode, { resetScroll = false } = {}) {
@@ -433,20 +435,24 @@ function scheduleThresholdReapply() {
   });
 }
 
-function drawBadgeMarker(ctx, cx, cy, isYellow, color) {
+function drawBadgeMarker(ctx, cx, cy, kind, color) {
   ctx.fillStyle = color;
   ctx.beginPath();
-  if (isYellow) {
+  if (kind === 'yellowing') {
     const r = 3.6;
     ctx.moveTo(cx, cy - r);
     ctx.lineTo(cx + r, cy);
     ctx.lineTo(cx, cy + r);
     ctx.lineTo(cx - r, cy);
     ctx.closePath();
+    ctx.fill();
+  } else if (kind === 'scale') {
+    ctx.ellipse(cx, cy, 2.5, 3.8, 0, 0, Math.PI * 2);
+    ctx.fill();
   } else {
     ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+    ctx.fill();
   }
-  ctx.fill();
 }
 
 function badgesOverlap(a, b, pad = 4) {
@@ -516,13 +522,15 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
   for (const i of boxOrder) {
     const det = detections[i];
     const isSel = state.selectedIndex === i;
-    const isYellow = isYellowingDetection(det);
+    const kind = getDetectionKind(det);
+    const isYellow = kind === 'yellowing';
+    const isScale = kind === 'scale';
     const x = det.box.left * sx;
     const y = det.box.top * sy;
     const w = det.box.width * sx;
     const h = det.box.height * sy;
 
-    const classColor = isYellow ? '#fbbf24' : '#f87171';
+    const classColor = isYellow ? '#fbbf24' : isScale ? '#fb923c' : '#f87171';
     const strokeColor = isSel ? '#ffffff' : classColor;
 
     if (state.showBoxes || isSel) {
@@ -531,7 +539,9 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
         ? 'rgba(237, 244, 239, 0.16)'
         : isYellow
           ? 'rgba(251, 191, 36, 0.11)'
-          : 'rgba(248, 113, 113, 0.13)';
+          : isScale
+            ? 'rgba(251, 146, 60, 0.13)'
+            : 'rgba(248, 113, 113, 0.13)';
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, 6);
       ctx.fill();
@@ -576,11 +586,13 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
     const isSel = state.selectedIndex === i;
     if (!isSel && (!state.showLabels || unselectedDrawn >= MAX_UNSELECTED_BADGES)) continue;
 
-    const isYellow = isYellowingDetection(det);
+    const kind = getDetectionKind(det);
+    const isYellow = kind === 'yellowing';
+    const isScale = kind === 'scale';
     const x = det.box.left * sx;
     const y = det.box.top * sy;
     const h = det.box.height * sy;
-    const classColor = isYellow ? '#fbbf24' : '#f87171';
+    const classColor = isYellow ? '#fbbf24' : isScale ? '#fb923c' : '#f87171';
 
     const sym = det.symptom;
     const text = `${sym.shortLabel} ${Math.round(det.confidence * 100)}%`;
@@ -615,8 +627,8 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
     ctx.fill();
     ctx.stroke();
 
-    const markerColor = isSel ? (isYellow ? '#b45309' : '#b91c1c') : classColor;
-    drawBadgeMarker(ctx, chosenRect.x + padH + 2.5, chosenRect.y + badgeH * 0.5, isYellow, markerColor);
+    const markerColor = isSel ? (isYellow ? '#b45309' : isScale ? '#c2410c' : '#b91c1c') : classColor;
+    drawBadgeMarker(ctx, chosenRect.x + padH + 2.5, chosenRect.y + badgeH * 0.5, kind, markerColor);
 
     ctx.fillStyle = isSel ? '#08100b' : '#edf4ef';
     ctx.textBaseline = 'middle';
@@ -659,11 +671,17 @@ function renderLesionControls() {
     const chip = document.createElement('button');
     chip.type = 'button';
     const active = state.selectedIndex === idx;
-    const isYellow = isYellowingDetection(d);
+    const kind = getDetectionKind(d);
     chip.className = `lesion-chip${active ? ' is-active' : ''}`;
 
     const glyph = document.createElement('span');
-    glyph.className = `chip-glyph ${isYellow ? 'chip-glyph-yellowing' : 'chip-glyph-sooty'}`;
+    glyph.className = `chip-glyph ${
+      kind === 'yellowing'
+        ? 'chip-glyph-yellowing'
+        : kind === 'scale'
+          ? 'chip-glyph-scale'
+          : 'chip-glyph-sooty'
+    }`;
     glyph.setAttribute('aria-hidden', 'true');
 
     const txt = document.createElement('span');
@@ -1461,7 +1479,7 @@ els.workbench.addEventListener('click', () => {
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=9').then((reg) => reg.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=10').then((reg) => reg.update()).catch(() => {});
   });
 }
 

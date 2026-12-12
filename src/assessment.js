@@ -55,8 +55,10 @@ export const SEVERITY_META = {
     shortLabel: 'Moderate RSSI',
     description:
       'Black powdery mold (sooty mold) was spotted on the leaf. This mold grows on sticky liquid left behind by actively feeding RSSI insects.',
+    scaleDescription:
+      'RSSI scale insects or white waxy scale colonies were spotted directly on the leaf blade. These sap-sucking pests weaken the plant and quickly lead to black sooty mold.',
     firstStep:
-      'Spray the underside of affected leaves with soapy water, farm mineral oil, or a locally recommended scale treatment.',
+      'Spray the underside and infested areas of affected leaves with soapy water, farm mineral oil, or a locally recommended scale treatment.',
   },
   severe: {
     id: 'severe',
@@ -169,6 +171,14 @@ const ACTIONS_BY_SEVERITY = {
 
 export function getSymptomMeta(rawLabel, classIndex = 0) {
   const norm = String(rawLabel || '').trim().toLowerCase();
+  if (norm === 'rssi_scale' || norm.includes('scale') || classIndex === 2) {
+    return {
+      id: 'rssi_scale',
+      label: 'RSSI Scale Colony',
+      shortLabel: 'RSSI Scale',
+      stageHint: 'Active RSSI pest',
+    };
+  }
   if (norm === 'yellowing' || norm === 'yellow' || classIndex === 1) {
     return {
       id: 'yellowing',
@@ -246,9 +256,14 @@ export function computeExactUnionArea(boxes) {
   return totalArea;
 }
 
-function buildPlainSpotSummary(yellowingCount, sootyMoldCount) {
-  if (yellowingCount === 0 && sootyMoldCount === 0) return 'No problem spots found';
+function buildPlainSpotSummary(yellowingCount, sootyMoldCount, scaleCount = 0) {
+  if (yellowingCount === 0 && sootyMoldCount === 0 && scaleCount === 0) {
+    return 'No problem spots found';
+  }
   const parts = [];
+  if (scaleCount > 0) {
+    parts.push(`${scaleCount} RSSI scale spot${scaleCount > 1 ? 's' : ''}`);
+  }
   if (yellowingCount > 0) {
     parts.push(`${yellowingCount} yellow area${yellowingCount > 1 ? 's' : ''}`);
   }
@@ -306,8 +321,10 @@ export function evaluateAssessment(
       lesionCount: 0,
       sootyMoldCount: 0,
       yellowingCount: 0,
+      scaleCount: 0,
       sootyMoldAreaPct: 0,
       yellowingAreaPct: 0,
+      scaleAreaPct: 0,
       affectedAreaPct: 0,
       maxConfidence: 0,
       avgConfidence: 0,
@@ -327,8 +344,10 @@ export function evaluateAssessment(
       lesionCount: 0,
       sootyMoldCount: 0,
       yellowingCount: 0,
+      scaleCount: 0,
       sootyMoldAreaPct: 0,
       yellowingAreaPct: 0,
+      scaleAreaPct: 0,
       affectedAreaPct: 0,
       maxConfidence: 0,
       avgConfidence: 0,
@@ -345,17 +364,21 @@ export function evaluateAssessment(
   let sumConf = 0;
   let sootyMoldCount = 0;
   let yellowingCount = 0;
+  let scaleCount = 0;
   const allBoxes = [];
   const sootyBoxes = [];
   const yellowBoxes = [];
+  const scaleBoxes = [];
 
   for (const d of detections) {
     if (d.confidence > maxConf) maxConf = d.confidence;
     sumConf += d.confidence;
 
     const sym = d.symptom || getSymptomMeta(d.label, d.classIndex);
+    const isScale = sym.id === 'rssi_scale';
     const isYellow = sym.id === 'yellowing';
-    if (isYellow) yellowingCount++;
+    if (isScale) scaleCount++;
+    else if (isYellow) yellowingCount++;
     else sootyMoldCount++;
 
     const left = Math.min(Math.max(0, d.box.left), maxW);
@@ -365,7 +388,8 @@ export function evaluateAssessment(
     if (right > left && bottom > top) {
       const box = { left, top, width: right - left, height: bottom - top };
       allBoxes.push(box);
-      if (isYellow) yellowBoxes.push(box);
+      if (isScale) scaleBoxes.push(box);
+      else if (isYellow) yellowBoxes.push(box);
       else sootyBoxes.push(box);
     }
   }
@@ -377,16 +401,22 @@ export function evaluateAssessment(
   const affectedAreaPct = toPct(computeExactUnionArea(allBoxes));
   const sootyMoldAreaPct = toPct(computeExactUnionArea(sootyBoxes));
   const yellowingAreaPct = toPct(computeExactUnionArea(yellowBoxes));
+  const scaleAreaPct = toPct(computeExactUnionArea(scaleBoxes));
+  const activePestAreaPct = Number(Math.min(100, sootyMoldAreaPct + scaleAreaPct).toFixed(1));
 
   let severityKey = 'mild';
-  if (sootyMoldCount > 0 && yellowingCount > 0) {
-    severityKey = 'severe';
-  } else if (
-    sootyMoldCount > 0 &&
-    ((sootyMoldAreaPct >= 28.0 && maxConf >= 0.68) || sootyMoldCount >= 8)
+  if (
+    (sootyMoldCount > 0 && yellowingCount > 0) ||
+    (sootyMoldCount > 0 && scaleCount > 0) ||
+    (scaleCount > 0 && yellowingCount > 0 && affectedAreaPct >= 14.0)
   ) {
     severityKey = 'severe';
-  } else if (sootyMoldCount > 0) {
+  } else if (
+    (sootyMoldCount > 0 && ((sootyMoldAreaPct >= 28.0 && maxConf >= 0.68) || sootyMoldCount >= 8)) ||
+    scaleCount >= 11
+  ) {
+    severityKey = 'severe';
+  } else if (sootyMoldCount > 0 || scaleCount > 0) {
     severityKey = 'moderate';
   } else {
     severityKey = 'mild';
@@ -401,35 +431,46 @@ export function evaluateAssessment(
   } else if (severityKey === 'moderate') {
     riskIndex = Math.min(
       72,
-      Math.round(44 + Math.min(16, sootyMoldAreaPct * 0.65) + Math.min(7, sootyMoldCount * 1.3) + avgConf * 5),
+      Math.round(
+        46 +
+          Math.min(16, activePestAreaPct * 0.6) +
+          Math.min(8, (sootyMoldCount + scaleCount) * 1.2) +
+          avgConf * 5,
+      ),
     );
   } else {
-    const compoundBonus = sootyMoldCount > 0 && yellowingCount > 0 ? 6 : 0;
+    const compoundBonus = (sootyMoldCount > 0 ? 1 : 0) + (yellowingCount > 0 ? 1 : 0) + (scaleCount > 0 ? 1 : 0) >= 2 ? 6 : 0;
     riskIndex = Math.min(
       100,
       Math.round(
         75 +
           compoundBonus +
-          Math.min(11, sootyMoldAreaPct * 0.4 + yellowingAreaPct * 0.18) +
+          Math.min(11, activePestAreaPct * 0.4 + yellowingAreaPct * 0.18) +
           Math.min(5, detections.length * 0.75) +
           avgConf * 3,
       ),
     );
   }
 
-  const severity = SEVERITY_META[severityKey];
+  const baseSeverity = SEVERITY_META[severityKey];
+  const severity =
+    severityKey === 'moderate' && scaleCount > 0 && sootyMoldCount === 0
+      ? { ...baseSeverity, description: baseSeverity.scaleDescription }
+      : baseSeverity;
 
   return {
     isLeaf: true,
     leafReason: 'ok',
     severity,
     stageIndex: severity.stage,
-    spotSummary: buildPlainSpotSummary(yellowingCount, sootyMoldCount),
+    spotSummary: buildPlainSpotSummary(yellowingCount, sootyMoldCount, scaleCount),
     lesionCount: detections.length,
     sootyMoldCount,
     yellowingCount,
+    scaleCount,
     sootyMoldAreaPct,
     yellowingAreaPct,
+    scaleAreaPct,
     affectedAreaPct,
     maxConfidence: maxConf,
     avgConfidence: avgConf,
@@ -461,8 +502,9 @@ export function formatTextReport({
     `What Was Found: ${assessment.spotSummary}`,
   );
   if (assessment.lesionCount > 0) {
+    const scalePart = assessment.scaleCount ? `, ${assessment.scaleCount} RSSI Scale` : '';
     lines.push(
-      `Details: ${assessment.yellowingCount} Yellowing, ${assessment.sootyMoldCount} Black Sooty Mold (${assessment.affectedAreaPct.toFixed(1)}% of photo)`,
+      `Details: ${assessment.yellowingCount} Yellowing, ${assessment.sootyMoldCount} Black Sooty Mold${scalePart} (${assessment.affectedAreaPct.toFixed(1)}% of photo)`,
     );
   }
   if (inferenceTimeMs > 0) {
@@ -503,6 +545,7 @@ export function formatJsonReport({
       symptoms: {
         sooty_mold: assessment.sootyMoldCount,
         yellowing: assessment.yellowingCount,
+        rssi_scale: assessment.scaleCount || 0,
       },
       affectedAreaPercentage: assessment.affectedAreaPct,
       inferenceTimeMs,

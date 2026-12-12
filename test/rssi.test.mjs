@@ -13,6 +13,7 @@ import {
   calibrateNeuralCandidates,
   classifyFoliarPixel,
   createRssiDetector,
+  detectEnclosedOnBladeScaleColonies,
   extractYoloCandidates,
   flipNchwHorizontalInPlace,
   wbf,
@@ -319,4 +320,41 @@ test('Canopy shadows, tan scale shells, and harvested dry stalks/straw never tri
   });
   assert.equal(stalkAssessment.severity.id, 'no_leaf');
   assert.match(stalkAssessment.severity.label, /Scan a Live Leaf Blade Instead/);
+
+  // 5. Close-up green sugarcane leaf with enclosed oval RSSI scale insects & white cottony ovisac MUST detect RSSI Scale (`classIndex === 2`)
+  const scaleLeaf = new Uint8ClampedArray(640 * 640 * 4);
+  for (let y = 0; y < 640; y++) {
+    for (let x = 0; x < 640; x++) {
+      const o = (y * 640 + x) * 4;
+      if (x >= 110 && x <= 530) {
+        const vein = x % 8 === 0 ? -12 : 6;
+        scaleLeaf[o] = 56 + vein; scaleLeaf[o + 1] = 138 + vein; scaleLeaf[o + 2] = 54; scaleLeaf[o + 3] = 255;
+      } else {
+        scaleLeaf[o] = 24; scaleLeaf[o + 1] = 30; scaleLeaf[o + 2] = 24; scaleLeaf[o + 3] = 255;
+      }
+    }
+  }
+  // Paint two oval red-striped tan RSSI scale insects + one white cottony ovisac inside the green lamina
+  for (const [cx, cy, rx, ry, col] of [
+    [260, 220, 12, 24, [156, 108, 62]],
+    [350, 380, 14, 26, [164, 114, 68]],
+    [390, 180, 13, 25, [215, 220, 206]],
+  ]) {
+    for (let dy = -ry; dy <= ry; dy++) {
+      for (let dx = -rx; dx <= rx; dx++) {
+        if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1.0) {
+          const o = ((cy + dy) * 640 + (cx + dx)) * 4;
+          scaleLeaf[o] = col[0]; scaleLeaf[o + 1] = col[1]; scaleLeaf[o + 2] = col[2];
+        }
+      }
+    }
+  }
+  const scaleHits = detectEnclosedOnBladeScaleColonies(scaleLeaf, 640, 640);
+  assert.equal(scaleHits.length, 3);
+  assert.equal(scaleHits[0].classIndex, 2);
+  const scaleRes = createRssiDetector().detectRgba(scaleLeaf, 640, 640, { confThreshold: 0.25 });
+  const scaleEval = evaluateAssessment(scaleRes.detections, 640, 640);
+  assert.equal(scaleEval.severity.id, 'moderate');
+  assert.equal(scaleEval.scaleCount, 3);
+  assert.match(scaleEval.spotSummary, /3 RSSI scale spots found/);
 });
