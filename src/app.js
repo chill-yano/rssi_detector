@@ -8,6 +8,8 @@ import { createRssiDetector } from './detector.js';
 
 const MAX_HISTORY_ITEMS = 20;
 const MAX_DECODE_DIM = 1024;
+const MAX_VISIBLE_DETECTIONS = 10;
+const MAX_UNSELECTED_BADGES = 6;
 const IMAGE_EXT_RE = /\.(jpe?g|png|webp|heic|heif|avif|bmp|gif)$/i;
 
 const state = {
@@ -75,6 +77,8 @@ const els = {
   canvasWrap: document.getElementById('canvas-wrap'),
   canvasViewport: document.getElementById('canvas-viewport'),
   canvasFit: document.getElementById('canvas-fit'),
+  stageLoadingPill: document.getElementById('stage-loading-pill'),
+  stageLoadingText: document.getElementById('stage-loading-text'),
   sourceTag: document.getElementById('stage-source-tag'),
   leafCanvas: document.getElementById('leaf-canvas'),
   toggleBoxes: document.getElementById('toggle-boxes'),
@@ -271,6 +275,18 @@ function updateStageVisibility({ showSheet = Boolean(state.result) } = {}) {
   els.sheetScrim.hidden = window.innerWidth >= 880 || !(sheetVisible && state.sheetMode === 'expanded');
 }
 
+function setStageBusy(busy, message = 'Checking leaf…') {
+  if (!els.stageLoadingPill || !els.canvasViewport) return;
+  if (busy) {
+    els.stageLoadingText.textContent = message;
+    els.stageLoadingPill.hidden = false;
+    els.canvasViewport.dataset.busy = 'true';
+  } else {
+    els.stageLoadingPill.hidden = true;
+    delete els.canvasViewport.dataset.busy;
+  }
+}
+
 async function runScanFromCanvas(offscreen, label, { recordToLog = true } = {}) {
   stopCameraStream();
   setTutorialOpen(false);
@@ -285,11 +301,26 @@ async function runScanFromCanvas(offscreen, label, { recordToLog = true } = {}) 
   state.selectedIndex = null;
   updateStageVisibility({ showSheet: false });
 
-  if (!detector.isFallback) {
-    els.sourceTag.textContent = state.deepScan ? 'Careful check…' : 'Checking leaf…';
-    paintSpecimenCanvas({ detectionsOnly: false });
-    await new Promise((r) => requestAnimationFrame(r));
+  const statusNow = detector.getStatus();
+  const coldLoading = statusNow.mode !== 'onnx' && statusNow.mode !== 'colab';
+  const busyLabel = coldLoading
+    ? 'Loading leaf model…'
+    : state.deepScan
+      ? 'Careful check…'
+      : 'Checking leaf…';
+
+  els.sourceTag.textContent = busyLabel;
+  paintSpecimenCanvas({ detectionsOnly: false });
+
+  let busyTimer = null;
+  if (coldLoading) {
+    setStageBusy(true, busyLabel);
+  } else {
+    busyTimer = setTimeout(() => {
+      if (seq === state.scanSeq) setStageBusy(true, busyLabel);
+    }, 140);
   }
+  await new Promise((r) => requestAnimationFrame(r));
 
   let result;
   try {
@@ -299,9 +330,15 @@ async function runScanFromCanvas(offscreen, label, { recordToLog = true } = {}) 
       deepScan: state.deepScan,
     });
   } catch (err) {
+    clearTimeout(busyTimer);
     if (seq !== state.scanSeq) return;
-    showToast(`Scan error: ${err.message || err}`);
+    setStageBusy(false);
+    els.sourceTag.textContent = label || 'Photo';
+    showToast(`${err.message || err}`);
     return;
+  } finally {
+    clearTimeout(busyTimer);
+    if (seq === state.scanSeq) setStageBusy(false);
   }
 
   if (seq !== state.scanSeq) return;
@@ -412,6 +449,15 @@ function drawBadgeMarker(ctx, cx, cy, isYellow, color) {
   ctx.fill();
 }
 
+function badgesOverlap(a, b, pad = 4) {
+  return !(
+    a.x + a.w + pad <= b.x ||
+    b.x + b.w + pad <= a.x ||
+    a.y + a.h + pad <= b.y ||
+    b.y + b.h + pad <= a.y
+  );
+}
+
 function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
   const src = state.sourceCanvas;
   if (!src) return;
@@ -449,13 +495,25 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
   const sy = cssH / src.height;
   const detections = state.result.detections;
 
-  const order = detections.map((_, i) => i).sort((a, b) => {
+  const visibleIndices = detections
+    .map((_, i) => i)
+    .slice(0, MAX_VISIBLE_DETECTIONS);
+  if (
+    state.selectedIndex !== null &&
+    state.selectedIndex < detections.length &&
+    !visibleIndices.includes(state.selectedIndex)
+  ) {
+    visibleIndices.push(state.selectedIndex);
+  }
+
+  // Draw boxes first (selected box last so it sits cleanly on top)
+  const boxOrder = [...visibleIndices].sort((a, b) => {
     if (a === state.selectedIndex) return 1;
     if (b === state.selectedIndex) return -1;
     return 0;
   });
 
-  for (const i of order) {
+  for (const i of boxOrder) {
     const det = detections[i];
     const isSel = state.selectedIndex === i;
     const isYellow = isYellowingDetection(det);
@@ -467,13 +525,13 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
     const classColor = isYellow ? '#fbbf24' : '#f87171';
     const strokeColor = isSel ? '#ffffff' : classColor;
 
-    if (state.showBoxes) {
+    if (state.showBoxes || isSel) {
       ctx.save();
       ctx.fillStyle = isSel
         ? 'rgba(237, 244, 239, 0.16)'
         : isYellow
-          ? 'rgba(251, 191, 36, 0.12)'
-          : 'rgba(248, 113, 113, 0.14)';
+          ? 'rgba(251, 191, 36, 0.11)'
+          : 'rgba(248, 113, 113, 0.13)';
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, 6);
       ctx.fill();
@@ -501,34 +559,68 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
       ctx.stroke();
       ctx.restore();
     }
+  }
 
-    if (state.showLabels || isSel) {
-      const sym = det.symptom;
-      const text = `${sym.shortLabel} ${Math.round(det.confidence * 100)}%`;
-      ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      const tw = ctx.measureText(text).width;
-      const padH = 7;
-      const glyphSpace = 10;
-      const badgeW = tw + padH * 2 + glyphSpace;
-      const badgeH = 19;
-      const bx = Math.min(Math.max(2, x), Math.max(2, cssW - badgeW - 2));
-      const by = y - badgeH - 4 >= 2 ? y - badgeH - 4 : Math.min(cssH - badgeH - 2, y + h + 4);
+  // Draw collision-culled badge pills (selected pill placed first so it never gets culled)
+  const labelOrder = [...visibleIndices].sort((a, b) => {
+    if (a === state.selectedIndex) return -1;
+    if (b === state.selectedIndex) return 1;
+    return a - b;
+  });
 
-      ctx.fillStyle = isSel ? '#edf4ef' : 'rgba(8, 16, 11, 0.90)';
-      ctx.strokeStyle = isSel ? '#ffffff' : classColor;
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.roundRect(bx, by, badgeW, badgeH, 999);
-      ctx.fill();
-      ctx.stroke();
+  const placedBadges = [];
+  let unselectedDrawn = 0;
 
-      const markerColor = isSel ? (isYellow ? '#b45309' : '#b91c1c') : classColor;
-      drawBadgeMarker(ctx, bx + padH + 2.5, by + badgeH * 0.5, isYellow, markerColor);
+  for (const i of labelOrder) {
+    const det = detections[i];
+    const isSel = state.selectedIndex === i;
+    if (!isSel && (!state.showLabels || unselectedDrawn >= MAX_UNSELECTED_BADGES)) continue;
 
-      ctx.fillStyle = isSel ? '#08100b' : '#edf4ef';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, bx + padH + glyphSpace, by + badgeH * 0.5 + 0.5);
+    const isYellow = isYellowingDetection(det);
+    const x = det.box.left * sx;
+    const y = det.box.top * sy;
+    const h = det.box.height * sy;
+    const classColor = isYellow ? '#fbbf24' : '#f87171';
+
+    const sym = det.symptom;
+    const text = `${sym.shortLabel} ${Math.round(det.confidence * 100)}%`;
+    ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    const tw = ctx.measureText(text).width;
+    const padH = 7;
+    const glyphSpace = 10;
+    const badgeW = tw + padH * 2 + glyphSpace;
+    const badgeH = 19;
+    const bx = Math.min(Math.max(2, x), Math.max(2, cssW - badgeW - 2));
+    const topY = y - badgeH - 4 >= 2 ? y - badgeH - 4 : Math.min(cssH - badgeH - 2, y + h + 4);
+    const botY = Math.min(cssH - badgeH - 2, Math.max(2, y + h + 4));
+
+    let chosenRect = { x: bx, y: topY, w: badgeW, h: badgeH };
+    if (!isSel) {
+      if (placedBadges.some((p) => badgesOverlap(chosenRect, p))) {
+        const altRect = { x: bx, y: botY, w: badgeW, h: badgeH };
+        if (placedBadges.some((p) => badgesOverlap(altRect, p))) {
+          continue;
+        }
+        chosenRect = altRect;
+      }
+      unselectedDrawn++;
     }
+    placedBadges.push(chosenRect);
+
+    ctx.fillStyle = isSel ? '#edf4ef' : 'rgba(8, 16, 11, 0.90)';
+    ctx.strokeStyle = isSel ? '#ffffff' : classColor;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.roundRect(chosenRect.x, chosenRect.y, badgeW, badgeH, 999);
+    ctx.fill();
+    ctx.stroke();
+
+    const markerColor = isSel ? (isYellow ? '#b45309' : '#b91c1c') : classColor;
+    drawBadgeMarker(ctx, chosenRect.x + padH + 2.5, chosenRect.y + badgeH * 0.5, isYellow, markerColor);
+
+    ctx.fillStyle = isSel ? '#08100b' : '#edf4ef';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, chosenRect.x + padH + glyphSpace, chosenRect.y + badgeH * 0.5 + 0.5);
   }
 }
 
@@ -894,6 +986,7 @@ async function openScannerCamera() {
 
 function clearCurrentScan() {
   stopCameraStream();
+  setStageBusy(false);
   state.sourceCanvas = null;
   state.result = null;
   state.assessment = null;
@@ -1368,7 +1461,7 @@ els.workbench.addEventListener('click', () => {
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=8').then((reg) => reg.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=9').then((reg) => reg.update()).catch(() => {});
   });
 }
 

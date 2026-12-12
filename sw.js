@@ -1,14 +1,14 @@
-const SHELL_CACHE = 'rssi-shell-v8';
-const HEAVY_CACHE = 'rssi-heavy-v3';
+const SHELL_CACHE = 'rssi-shell-v9';
+const HEAVY_CACHE = 'rssi-heavy-v4';
 
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=8',
-  './manifest.json?v=8',
+  './styles.css?v=9',
+  './manifest.json?v=9',
   './favicon.svg?v=3',
   './favicon.png?v=3',
-  './src/app.js?v=8',
+  './src/app.js?v=9',
   './src/detector.js',
   './src/assessment.js',
   './assets/models/labels.txt',
@@ -39,11 +39,8 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-function isHeavyImmutableAsset(url) {
-  if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('onnxruntime-web@1.20.1')) {
-    return true;
-  }
-  return /\.(onnx|wasm)$/i.test(url.pathname);
+function isSameOriginModelAsset(url) {
+  return url.origin === self.location.origin && /\.(onnx|wasm)$/i.test(url.pathname);
 }
 
 self.addEventListener('fetch', (event) => {
@@ -53,7 +50,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
-  if (isHeavyImmutableAsset(url)) {
+  // Never intercept cross-origin CDN requests (onnxruntime-web scripts/WASM);
+  // let browser HTTP cache & CORS headers work natively without opaque response poisoning.
+  if (url.origin !== self.location.origin) return;
+
+  if (isSameOriginModelAsset(url)) {
     event.respondWith(
       caches.open(HEAVY_CACHE).then(async (cache) => {
         if (request.cache !== 'reload' && request.cache !== 'no-store') {
@@ -61,7 +62,7 @@ self.addEventListener('fetch', (event) => {
           if (hit) return hit;
         }
         const response = await fetch(request);
-        if (response.ok || response.type === 'opaque') {
+        if (response.ok && response.type !== 'opaque') {
           cache.put(request, response.clone()).catch(() => {});
         }
         return response;
@@ -70,22 +71,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.origin === self.location.origin) {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(async () => {
-          const cached = await caches.match(request);
-          if (cached) return cached;
-          if (request.mode === 'navigate') return caches.match('./index.html');
-          throw new Error('Offline and uncached');
-        }),
-    );
-  }
+  event.respondWith(
+    fetch(request)
+      .then((response) => {
+        if (response.ok && response.type !== 'opaque') {
+          const copy = response.clone();
+          caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+        }
+        return response;
+      })
+      .catch(async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        if (request.mode === 'navigate') return caches.match('./index.html');
+        throw new Error('Offline and uncached');
+      }),
+  );
 });

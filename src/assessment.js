@@ -8,8 +8,18 @@ export const SEVERITY_META = {
     shortLabel: 'No Leaf',
     description:
       'We could not spot a sugarcane leaf in this photo. Fill most of the frame with a single green or yellowing sugarcane leaf blade in clear daylight (15–20 cm away).',
+    lowLightBadgeText: 'Too Dark',
+    lowLightLabel: 'Move Into Brighter Light',
     lowLightDescription:
       'This photo is too dark to see a sugarcane leaf clearly. Move into brighter daylight or turn on the camera flashlight and frame one leaf blade.',
+    stalkBadgeText: 'No Live Leaf',
+    stalkLabel: 'Scan a Live Leaf Blade Instead',
+    stalkDescription:
+      'This photo mostly shows cut sugarcane stalks or dry straw. To check for RSSI disease, frame one live green or yellowing leaf blade up close (15–20 cm).',
+    closerBadgeText: 'Too Far Away',
+    closerLabel: 'Move Closer to One Leaf',
+    closerDescription:
+      'This photo shows many leaves from far away, where shadows between leaves can hide real symptoms. Hold 15–20 cm from one leaf blade so it fills the screen.',
     firstStep: '',
   },
   healthy: {
@@ -260,14 +270,39 @@ export function evaluateAssessment(
 ) {
   if (isLeaf === false) {
     const base = SEVERITY_META.no_leaf;
-    const isDark = leafReason === 'too_dark';
-    const sev = isDark ? { ...base, description: base.lowLightDescription } : base;
+    let sev = base;
+    let spotSummary = 'Not a sugarcane leaf';
+    if (leafReason === 'too_dark') {
+      sev = {
+        ...base,
+        badgeText: base.lowLightBadgeText,
+        label: base.lowLightLabel,
+        description: base.lowLightDescription,
+      };
+      spotSummary = 'Photo is too dark';
+    } else if (leafReason === 'stalk_or_straw') {
+      sev = {
+        ...base,
+        badgeText: base.stalkBadgeText,
+        label: base.stalkLabel,
+        description: base.stalkDescription,
+      };
+      spotSummary = 'Dry stalks or straw detected';
+    } else if (leafReason === 'move_closer') {
+      sev = {
+        ...base,
+        badgeText: base.closerBadgeText,
+        label: base.closerLabel,
+        description: base.closerDescription,
+      };
+      spotSummary = 'Wide plant view';
+    }
     return {
       isLeaf: false,
       leafReason,
       severity: sev,
       stageIndex: -1,
-      spotSummary: isDark ? 'Photo is too dark' : 'Not a sugarcane leaf',
+      spotSummary,
       lesionCount: 0,
       sootyMoldCount: 0,
       yellowingCount: 0,

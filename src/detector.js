@@ -7,7 +7,12 @@ const PLANE_SIZE = MODEL_SIZE * MODEL_SIZE;
 const INV_255 = 1 / 255;
 const CACHE_FLOOR_CONF = 0.04;
 const MAX_CACHED_CANDIDATES = 400;
-const ORT_CDN = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+const MAX_DETECTIONS = 12;
+const ORT_CDN_BASES = [
+  'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/',
+  'https://unpkg.com/onnxruntime-web@1.20.1/dist/',
+  'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.20.1/',
+];
 const BUNDLED_ONNX_URL = './assets/models/rssi_yolov8n.onnx';
 const IDB_NAME = 'rssi_yolov8n_store_v1';
 const IDB_STORE = 'onnx_models';
@@ -61,61 +66,72 @@ export function classifyFoliarPixel(r, g, b) {
       isSkin: false,
       isArtificialCool: true,
       isGreen: false,
+      isGreenShadow: false,
       isChlorotic: false,
       isSooty: false,
+      isAbyss: false,
       yellowScore: 0,
       sootyScore: 0,
     };
   }
 
-  // Reject human skin, hands, warm brown wood, and dry soil (BT.601 YCrCb + R/G excess)
+  // Reject human skin, hands, warm wood, dry harvested stalk rind, dead tan straw, and brown scale shells
   const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
   const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+  const exg = 2 * g - r - b;
+  const yellowIndex = r + g - 2 * b;
+
   const isSkin =
     (cr >= 133 && cr <= 182 && cb >= 74 && cb <= 132 && r > g + 14 && g >= b) ||
-    (r > 90 && r > g * 1.16 && g > b * 1.08 && r - b > 32);
+    (r > 90 && r > g * 1.16 && g > b * 1.08 && r - b > 32) ||
+    (r >= 85 && r >= g && g >= b && b > g * 0.58 && sat >= 0.14 && sat < 0.46 && exg < 14);
 
   if (isSkin) {
     return {
       isSkin: true,
       isArtificialCool: false,
       isGreen: false,
+      isGreenShadow: false,
       isChlorotic: false,
       isSooty: false,
+      isAbyss: false,
       yellowScore: 0,
       sootyScore: 0,
     };
   }
-
-  const exg = 2 * g - r - b;
-  const yellowIndex = r + g - 2 * b;
 
   // True chlorophyll green lamina (requires chromatic saturation + red & blue absorption)
   const isGreen =
     g >= 48 &&
     exg >= 18 &&
     sat >= 0.18 &&
-    g >= r * 1.08 &&
+    g >= r * 1.10 &&
     g >= b * 1.16;
 
-  // True carotenoid leaf yellowing (strong blue absorption, non-skin, non-grey plastic)
+  // Shaded green foliage / inter-leaf green canopy shadow (chlorophyll bounce G > R, never black mold)
+  const isGreenShadow = !isGreen && luma < 72 && g > r + 1 && exg >= 4;
+
+  // True carotenoid leaf yellowing (strong blue absorption; excludes tan stalks, dead straw & scale shells)
   const isChlorotic =
     !isGreen &&
-    r >= 114 &&
-    g >= 98 &&
-    b <= 128 &&
-    b <= g * 0.72 &&
-    yellowIndex >= 82 &&
-    sat >= 0.25 &&
-    g >= r * 0.78 &&
-    r <= g * 1.26;
+    r >= 116 &&
+    g >= 100 &&
+    b <= 118 &&
+    b <= g * 0.58 &&
+    yellowIndex >= 110 &&
+    sat >= 0.36 &&
+    g >= r * 0.80 &&
+    r <= g * 1.20;
 
-  // Carbonaceous charcoal/black sooty mold crust candidate (never blue-tinted or green shadow)
+  // Carbonaceous charcoal/black sooty mold crust (never green-bounced canopy shadow or pitch-black void)
   const isSooty =
-    luma >= 18 &&
-    luma <= 62 &&
-    chroma <= 26 &&
-    g <= r + 4 &&
+    !isGreenShadow &&
+    luma >= 16 &&
+    luma <= 52 &&
+    chroma <= 20 &&
+    sat <= 0.30 &&
+    g <= r + 1 &&
+    exg <= 3 &&
     b <= g + 4 &&
     b <= r + 4;
 
@@ -123,10 +139,12 @@ export function classifyFoliarPixel(r, g, b) {
     isSkin: false,
     isArtificialCool: false,
     isGreen,
+    isGreenShadow,
     isChlorotic,
     isSooty,
-    yellowScore: isChlorotic ? clamp((yellowIndex - 76) / 180, 0, 1) : 0,
-    sootyScore: isSooty ? clamp((64 - luma) / 44, 0, 1) : 0,
+    isAbyss: luma < 16,
+    yellowScore: isChlorotic ? clamp((yellowIndex - 104) / 180, 0, 1) : 0,
+    sootyScore: isSooty ? clamp((54 - luma) / 38, 0, 1) : 0,
   };
 }
 
@@ -281,6 +299,11 @@ export function analyzeLeafPresence(rgba, width, height, bounds = null) {
     foliarRatio < 0.18
   );
   const notPureHandOrFace = !(skinRatio >= 0.45 && largestCompRatio < 0.05);
+  const notStalkOrStrawPile = !(
+    skinRatio >= 0.36 &&
+    foliarRatio < 0.11 &&
+    (greenRatio < 0.085 || largestCompRatio < 0.065)
+  );
   const notFlatDigitalPaint = !(foliarRatio > 0.65 && foliarLumaStd < 3.5);
 
   const isLeaf =
@@ -290,7 +313,19 @@ export function analyzeLeafPresence(rgba, width, height, bounds = null) {
     hasChlorophyllOrElongatedYellowBlade &&
     notScreenOrKeyboard &&
     notPureHandOrFace &&
+    notStalkOrStrawPile &&
     notFlatDigitalPaint;
+
+  let reason = 'ok';
+  if (!isLeaf) {
+    if (meanLuma < 22) {
+      reason = 'too_dark';
+    } else if (!notStalkOrStrawPile && foliarRatio >= 0.015) {
+      reason = 'stalk_or_straw';
+    } else {
+      reason = 'no_sugarcane_leaf';
+    }
+  }
 
   return {
     isLeaf,
@@ -298,7 +333,7 @@ export function analyzeLeafPresence(rgba, width, height, bounds = null) {
     greenRatio: Number(greenRatio.toFixed(4)),
     largestCompRatio: Number(largestCompRatio.toFixed(4)),
     bestCompSpan: Number(bestCompSpan.toFixed(3)),
-    reason: isLeaf ? 'ok' : meanLuma < 22 ? 'too_dark' : 'no_sugarcane_leaf',
+    reason,
   };
 }
 
@@ -554,6 +589,25 @@ export function calibrateNeuralCandidates(
 ) {
   if (!rgba640 || !candidates || candidates.length === 0) return candidates || [];
 
+  // Deduplicate near-identical stride-neighbor anchors (same class & TTA pass, IoU > 0.80)
+  // before 40x40 pixel grid calibration to avoid sub-grid sampling jitter and cut CPU cost 5x.
+  const orderedRaw = [...candidates].sort((a, b) => b.score - a.score);
+  const uniqueRaw = [];
+  for (let i = 0; i < orderedRaw.length; i++) {
+    const cand = orderedRaw[i];
+    let isClone = false;
+    for (let j = 0; j < uniqueRaw.length; j++) {
+      const kept = uniqueRaw[j];
+      if (kept.classIndex === cand.classIndex && (kept.pass ?? 0) === (cand.pass ?? 0)) {
+        if (iou(cand.box, kept.box) > 0.80) {
+          isClone = true;
+          break;
+        }
+      }
+    }
+    if (!isClone) uniqueRaw.push(cand);
+  }
+
   const activeW = Math.max(1, imageWidth * scale);
   const activeH = Math.max(1, imageHeight * scale);
   const activeArea = activeW * activeH;
@@ -564,15 +618,15 @@ export function calibrateNeuralCandidates(
 
   const calibrated = [];
 
-  for (let idx = 0; idx < candidates.length; idx++) {
-    const c = candidates[idx];
+  for (let idx = 0; idx < uniqueRaw.length; idx++) {
+    const c = uniqueRaw[idx];
     const x1 = clamp(c.box.left * scale + padX, lxMin, lxMax);
     const y1 = clamp(c.box.top * scale + padY, lyMin, lyMax);
     const x2 = clamp((c.box.left + c.box.width) * scale + padX, lxMin, lxMax);
     const y2 = clamp((c.box.top + c.box.height) * scale + padY, lyMin, lyMax);
     const bw = x2 - x1;
     const bh = y2 - y1;
-    if (bw < 3 || bh < 3) continue;
+    if (bw < 8 || bh < 8) continue;
 
     const gw = Math.min(40, Math.max(10, Math.round(bw / 12)));
     const gh = Math.min(40, Math.max(10, Math.round(bh / 12)));
@@ -583,10 +637,12 @@ export function calibrateNeuralCandidates(
     const sootGrid = new Uint8Array(total);
 
     let greenCount = 0;
+    let greenShadowCount = 0;
     let chloroticCount = 0;
     let skinCount = 0;
     let coolCount = 0;
     let darkSootCount = 0;
+    let abyssCount = 0;
 
     for (let gy = 0; gy < gh; gy++) {
       const py = Math.min(MODEL_SIZE - 1, Math.max(0, Math.floor(y1 + ((gy + 0.5) * bh) / gh)));
@@ -607,6 +663,8 @@ export function calibrateNeuralCandidates(
           greenGrid[cellIdx] = 1;
           foliarGrid[cellIdx] = 1;
           greenCount++;
+        } else if (cls.isGreenShadow) {
+          greenShadowCount++;
         }
         if (cls.isChlorotic) {
           chlorGrid[cellIdx] = 1;
@@ -616,6 +674,8 @@ export function calibrateNeuralCandidates(
         if (cls.isSooty) {
           sootGrid[cellIdx] = 1;
           darkSootCount++;
+        } else if (cls.isAbyss) {
+          abyssCount++;
         }
       }
     }
@@ -624,12 +684,19 @@ export function calibrateNeuralCandidates(
     const skinRatio = skinCount / total;
     const coolRatio = coolCount / total;
     const sootRatio = darkSootCount / total;
+    const abyssRatio = abyssCount / total;
     const areaFrac = (bw * bh) / activeArea;
-    let score = c.score;
+    const score = c.score;
 
-    // Class 0 (`sooty_mold`): must sit ON a sugarcane leaf blade (bracketed by foliar lamina, never electronics/shadows)
+    // Class 0 (`sooty_mold`): must sit ON a sugarcane leaf blade (never green canopy shadows, leaf-edge shadows, or electronics)
     if (c.classIndex === 0) {
-      if (sootRatio < 0.04 || coolRatio >= 0.08 || skinRatio >= 0.28) {
+      if (
+        sootRatio < 0.06 ||
+        coolRatio >= 0.08 ||
+        skinRatio >= 0.26 ||
+        greenShadowCount > darkSootCount * 0.80 ||
+        (abyssRatio >= 0.28 && foliarRatio < 0.16)
+      ) {
         continue;
       }
 
@@ -653,12 +720,8 @@ export function calibrateNeuralCandidates(
         }
       }
       const foliarSides = sideHits.filter((n) => n >= 2).length;
-      if (foliarSides < 2 && foliarRatio < 0.14) {
+      if (foliarSides < 2 && !(foliarSides >= 1 && foliarRatio >= 0.18)) {
         continue;
-      }
-
-      if (!isPhase2TightBoxes && areaFrac <= 0.12 && sootRatio >= 0.12 && foliarSides >= 3) {
-        score = clamp(Math.pow(score, 0.82) * 1.10, 0, 0.99);
       }
 
       const needsSootSnap =
@@ -956,7 +1019,7 @@ function clusterSymptomGrid(strengthGrid, gridW, gridH, width, height, greenRati
         }
       }
 
-      if (cellCount < 2 && peakStrength < 0.68) continue;
+      if (cellCount < 3) continue;
       const spanFraction = ((maxGx - minGx + 1) * (maxGy - minGy + 1)) / (gridW * gridH);
       if (spanFraction > 0.55 && greenRatio < 0.08) continue;
 
@@ -968,13 +1031,13 @@ function clusterSymptomGrid(strengthGrid, gridW, gridH, width, height, greenRati
       const bottom = clamp((maxGy + 1) * cellH + padY, 0, height);
       const boxW = right - left;
       const boxH = bottom - top;
-      if (boxW < 5 || boxH < 5) continue;
+      if (boxW < 8 || boxH < 8) continue;
 
       const meanStrength = sumStrength / cellCount;
       const confidence = clamp(
-        0.52 + peakStrength * 0.28 + meanStrength * 0.12 + Math.min(0.14, cellCount * 0.008) + (greenRatio >= 0.12 ? 0.08 : -0.08),
+        0.38 + peakStrength * 0.22 + meanStrength * 0.12 + Math.min(0.10, cellCount * 0.006),
         0.18,
-        0.97,
+        0.78,
       );
 
       out.push({
@@ -1013,27 +1076,44 @@ export function detectSpatialLesionsRgba(rgba, width, height) {
       const xEnd = Math.min(width, Math.ceil((gx + 1) * cellW));
       const stepX = Math.max(1, Math.floor((xEnd - xStart) / 3));
 
-      let maxSooty = 0;
-      let maxYellow = 0;
-      let hasFoliage = false;
+      let sumSooty = 0;
+      let sumYellow = 0;
+      let sootHits = 0;
+      let yellowHits = 0;
+      let shadowHits = 0;
+      let sampleCount = 0;
+      let foliageHits = 0;
 
       for (let py = yStart; py < yEnd; py += stepY) {
         for (let px = xStart; px < xEnd; px += stepX) {
           const offset = (py * width + px) * 4;
           const p = classifyFoliarPixel(rgba[offset], rgba[offset + 1], rgba[offset + 2]);
-          if (p.isGreen || p.isChlorotic) hasFoliage = true;
-          if (p.yellowScore > maxYellow) maxYellow = p.yellowScore;
-          if (p.sootyScore > maxSooty) maxSooty = p.sootyScore;
+          sampleCount++;
+          if (p.isGreen || p.isChlorotic) foliageHits++;
+          if (p.isGreenShadow) shadowHits++;
+          if (p.yellowScore > 0) {
+            yellowHits++;
+            sumYellow += p.yellowScore;
+          }
+          if (p.sootyScore > 0) {
+            sootHits++;
+            sumSooty += p.sootyScore;
+          }
         }
       }
 
       const idx = gy * gridW + gx;
-      if (hasFoliage) {
+      const minHits = Math.max(2, Math.ceil(sampleCount * 0.32));
+      if (foliageHits >= Math.max(1, Math.floor(sampleCount * 0.25))) {
         leafMask[idx] = 1;
         greenCells++;
       }
-      rawSooty[idx] = maxSooty;
-      yellowStrength[idx] = maxYellow;
+      if (sootHits >= minHits && shadowHits <= sootHits) {
+        rawSooty[idx] = sumSooty / sootHits;
+      }
+      if (yellowHits >= minHits) {
+        yellowStrength[idx] = sumYellow / yellowHits;
+      }
     }
   }
 
@@ -1042,11 +1122,11 @@ export function detectSpatialLesionsRgba(rgba, width, height) {
   for (let gy = 0; gy < gridH; gy++) {
     for (let gx = 0; gx < gridW; gx++) {
       const idx = gy * gridW + gx;
-      if (rawSooty[idx] < 0.2) continue;
+      if (rawSooty[idx] < 0.24) continue;
       let sidesWithFoliage = 0;
       for (let d = 0; d < 4; d++) {
         const [dx, dy] = rayDirs[d];
-        for (let step = 1; step <= 14; step += 2) {
+        for (let step = 1; step <= 6; step++) {
           const nx = gx + dx * step;
           const ny = gy + dy * step;
           if (nx < 0 || nx >= gridW || ny < 0 || ny >= gridH) break;
@@ -1062,11 +1142,11 @@ export function detectSpatialLesionsRgba(rgba, width, height) {
 
   const greenRatio = greenCells / (gridW * gridH);
   const combined = [
-    ...clusterSymptomGrid(sootyStrength, gridW, gridH, width, height, greenRatio, 0, 0.26),
-    ...clusterSymptomGrid(yellowStrength, gridW, gridH, width, height, greenRatio, 1, 0.24),
+    ...clusterSymptomGrid(sootyStrength, gridW, gridH, width, height, greenRatio, 0, 0.28),
+    ...clusterSymptomGrid(yellowStrength, gridW, gridH, width, height, greenRatio, 1, 0.26),
   ];
   combined.sort((a, b) => b.score - a.score);
-  return combined.slice(0, MAX_CACHED_CANDIDATES);
+  return combined.slice(0, 10);
 }
 
 // --- IndexedDB Persistence for Bundled & Custom `.onnx` Weights ---
@@ -1135,24 +1215,87 @@ async function deleteIdbRecord(key) {
 }
 
 let ortRuntimePromise = null;
+let activeOrtCdnBase = ORT_CDN_BASES[0];
+
+function configureOrtEnv(ort, cdnBase) {
+  activeOrtCdnBase = cdnBase;
+  ort.env.wasm.wasmPaths = cdnBase;
+  ort.env.wasm.numThreads = globalThis.crossOriginIsolated
+    ? Math.min(4, navigator.hardwareConcurrency || 2)
+    : 1;
+  ort.env.wasm.simd = true;
+  ort.env.wasm.proxy = false;
+  ort.env.logLevel = 'warning';
+  globalThis.ort = ort;
+  return ort;
+}
+
+function injectClassicScript(src, timeoutMs = 12000) {
+  return new Promise((resolve, reject) => {
+    if (typeof document === 'undefined') {
+      reject(new Error('Document unavailable'));
+      return;
+    }
+    const s = document.createElement('script');
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      s.remove();
+      reject(new Error(`Timed out loading ${src}`));
+    }, timeoutMs);
+    s.src = src;
+    s.async = true;
+    s.crossOrigin = 'anonymous';
+    s.onload = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve();
+    };
+    s.onerror = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      s.remove();
+      reject(new Error(`Failed loading ${src}`));
+    };
+    document.head.appendChild(s);
+  });
+}
 
 async function loadOrtRuntime() {
   if (typeof window === 'undefined') throw new Error('Browser environment required.');
-  if (globalThis.ort) return globalThis.ort;
+  if (globalThis.ort?.InferenceSession) {
+    return configureOrtEnv(globalThis.ort, activeOrtCdnBase);
+  }
   if (ortRuntimePromise) return ortRuntimePromise;
 
   ortRuntimePromise = (async () => {
-    const mod = await import(`${ORT_CDN}ort.wasm.min.mjs`);
-    const ort = mod.default || mod;
-    ort.env.wasm.wasmPaths = ORT_CDN;
-    ort.env.wasm.numThreads = globalThis.crossOriginIsolated
-      ? Math.min(4, navigator.hardwareConcurrency || 2)
-      : 1;
-    ort.env.wasm.simd = true;
-    ort.env.wasm.proxy = false;
-    ort.env.logLevel = 'warning';
-    globalThis.ort = ort;
-    return ort;
+    let lastErr = null;
+    for (const cdnBase of ORT_CDN_BASES) {
+      try {
+        if (!globalThis.ort?.InferenceSession) {
+          await injectClassicScript(`${cdnBase}ort.wasm.min.js`);
+        }
+        if (globalThis.ort?.InferenceSession) {
+          return configureOrtEnv(globalThis.ort, cdnBase);
+        }
+      } catch (err) {
+        lastErr = err;
+      }
+
+      try {
+        const mod = await import(`${cdnBase}ort.wasm.min.mjs`);
+        const ort = mod.default || mod;
+        if (ort?.InferenceSession) {
+          return configureOrtEnv(ort, cdnBase);
+        }
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error('Could not load ONNX Runtime Web from CDN.');
   })();
 
   try {
@@ -1206,7 +1349,7 @@ function buildResultFromCache(cache, { confThreshold = 0.25, iouThreshold = 0.45
     above.push(c);
   }
 
-  const kept = wbf(above, iouThreshold, 100, true, Boolean(cache.isTta));
+  const kept = wbf(above, iouThreshold, MAX_DETECTIONS, true, Boolean(cache.isTta));
   const detections = kept
     .filter((c) => c.score >= confThreshold)
     .map((c) => {
@@ -1280,6 +1423,8 @@ export function createRssiDetector({ onStatusChange } = {}) {
   let bundledByteLength = 0;
   let colabUrl = '';
   let isInitializing = false;
+  let initPromise = null;
+  let lastInitError = '';
   let inferQueue = Promise.resolve();
 
   function runSerialized(fn) {
@@ -1315,19 +1460,21 @@ export function createRssiDetector({ onStatusChange } = {}) {
     if (isInitializing) {
       return {
         mode: 'loading',
-        isFallback: true,
+        isFallback: false,
         hasCustomOnnx: false,
-        modelName: 'Starting scanner…',
-        metaText: 'Loading built-in leaf detection model…',
+        modelName: 'Loading leaf model…',
+        metaText: 'Loading built-in YOLOv8n leaf detection model…',
         labels,
       };
     }
     return {
-      mode: 'fallback',
-      isFallback: true,
+      mode: 'error',
+      isFallback: false,
       hasCustomOnnx: false,
-      modelName: 'Color Leaf Scanner Active',
-      metaText: 'Using offline color leaf analysis.',
+      modelName: 'Model retry needed',
+      metaText: lastInitError
+        ? `Could not load YOLOv8n model (${lastInitError}). Scan again to retry.`
+        : 'Built-in YOLOv8n leaf model not loaded yet.',
       labels,
     };
   }
@@ -1362,10 +1509,29 @@ export function createRssiDetector({ onStatusChange } = {}) {
       throw new Error('Invalid .onnx model file.');
     }
     const ort = ortPreloaded || (await loadOrtRuntime());
-    const session = await ort.InferenceSession.create(new Uint8Array(arrayBuffer), {
-      executionProviders: ['wasm'],
-      graphOptimizationLevel: 'all',
-    });
+    const modelBytes = new Uint8Array(arrayBuffer.slice(0));
+    let session = null;
+    let createErr = null;
+
+    const tryBases = [
+      activeOrtCdnBase,
+      ...ORT_CDN_BASES.filter((b) => b !== activeOrtCdnBase),
+    ];
+    for (const cdnBase of tryBases) {
+      try {
+        configureOrtEnv(ort, cdnBase);
+        session = await ort.InferenceSession.create(modelBytes, {
+          executionProviders: ['wasm'],
+          graphOptimizationLevel: 'all',
+        });
+        break;
+      } catch (err) {
+        createErr = err;
+      }
+    }
+    if (!session) {
+      throw createErr || new Error('Failed to initialize ONNX WebAssembly session.');
+    }
 
     const prevSession = ortSession;
     ortApi = ort;
@@ -1374,6 +1540,7 @@ export function createRssiDetector({ onStatusChange } = {}) {
     customModelMeta = sourceMeta;
     embeddedCalibration = parseEmbeddedOnnxCalibration(arrayBuffer);
     if (!sourceMeta) bundledByteLength = arrayBuffer.byteLength;
+    lastInitError = '';
 
     try {
       await prevSession?.release?.();
@@ -1401,7 +1568,7 @@ export function createRssiDetector({ onStatusChange } = {}) {
         const buf = await fullRes.arrayBuffer();
         if (!isValidOnnxBytes(buf)) return;
         await writeIdbRecord(IDB_BUNDLED_KEY, {
-          buffer: buf,
+          buffer: buf.slice(0),
           etag: fullRes.headers.get('etag') || '',
           byteLength: buf.byteLength,
         });
@@ -1418,7 +1585,8 @@ export function createRssiDetector({ onStatusChange } = {}) {
         await compileOnnxSession(cachedBundled.buffer, null, ort);
         revalidateBundledCacheInBackground(cachedBundled.etag || '', cachedBundled.byteLength || 0);
         return true;
-      } catch (_) {
+      } catch (err) {
+        lastInitError = err?.message || String(err);
         await deleteIdbRecord(IDB_BUNDLED_KEY);
       }
     }
@@ -1430,56 +1598,75 @@ export function createRssiDetector({ onStatusChange } = {}) {
         if (!res.ok) continue;
         const buf = await res.arrayBuffer();
         if (!isValidOnnxBytes(buf)) continue;
+        const idbCopy = candidatePath === BUNDLED_ONNX_URL ? buf.slice(0) : null;
         const ort = ortPromise ? await ortPromise : null;
         await compileOnnxSession(buf, null, ort);
-        if (candidatePath === BUNDLED_ONNX_URL) {
+        if (idbCopy) {
           writeIdbRecord(IDB_BUNDLED_KEY, {
-            buffer: buf,
+            buffer: idbCopy,
             etag: res.headers.get('etag') || '',
-            byteLength: buf.byteLength,
+            byteLength: idbCopy.byteLength,
           });
         }
         return true;
-      } catch (_) {}
+      } catch (err) {
+        lastInitError = err?.message || String(err);
+      }
     }
     return false;
   }
 
-  async function init() {
-    isInitializing = true;
-    notify();
+  function init() {
+    if (ortSession) return Promise.resolve(getStatus());
+    if (initPromise) return initPromise;
 
-    const ortPromise = loadOrtRuntime().catch(() => null);
-    const labelsPromise = fetchLabelsFile();
-    const customPromise = readIdbRecord(IDB_CUSTOM_KEY);
+    initPromise = (async () => {
+      isInitializing = true;
+      lastInitError = '';
+      notify();
 
-    try {
-      const savedUrl = localStorage.getItem('rssi_colab_url');
-      if (savedUrl) colabUrl = savedUrl;
-    } catch (_) {}
+      const ortPromise = loadOrtRuntime().catch((err) => {
+        lastInitError = err?.message || String(err);
+        return null;
+      });
+      const labelsPromise = fetchLabelsFile();
+      const customPromise = readIdbRecord(IDB_CUSTOM_KEY);
 
-    labels = await labelsPromise;
-
-    const savedCustom = await customPromise;
-    if (savedCustom?.buffer && isValidOnnxBytes(savedCustom.buffer)) {
       try {
-        const ort = await ortPromise;
-        await compileOnnxSession(
-          savedCustom.buffer,
-          { name: savedCustom.name || 'best.onnx', byteLength: savedCustom.buffer.byteLength },
-          ort,
-        );
-        return getStatus();
-      } catch (_) {
-        await deleteIdbRecord(IDB_CUSTOM_KEY);
+        const savedUrl = localStorage.getItem('rssi_colab_url');
+        if (savedUrl) colabUrl = savedUrl;
+      } catch (_) {}
+
+      labels = await labelsPromise;
+
+      const savedCustom = await customPromise;
+      if (savedCustom?.buffer && isValidOnnxBytes(savedCustom.buffer)) {
+        try {
+          const ort = await ortPromise;
+          await compileOnnxSession(
+            savedCustom.buffer,
+            { name: savedCustom.name || 'best.onnx', byteLength: savedCustom.buffer.byteLength },
+            ort,
+          );
+          return getStatus();
+        } catch (err) {
+          lastInitError = err?.message || String(err);
+          await deleteIdbRecord(IDB_CUSTOM_KEY);
+        }
       }
-    }
 
-    if (await loadBundledOnnx(ortPromise)) return getStatus();
+      if (await loadBundledOnnx(ortPromise)) return getStatus();
 
-    isInitializing = false;
-    notify();
-    return getStatus();
+      isInitializing = false;
+      notify();
+      return getStatus();
+    })().finally(() => {
+      if (!ortSession) {
+        initPromise = null;
+      }
+    });
+
+    return initPromise;
   }
 
   async function loadModelBuffer(arrayBuffer, filename = 'best.onnx', { persist = true } = {}) {
@@ -1568,6 +1755,10 @@ export function createRssiDetector({ onStatusChange } = {}) {
     const width = sourceCanvas.width;
     const height = sourceCanvas.height;
     const deepScan = Boolean(thresholds.deepScan);
+
+    if (!ortSession && !colabUrl && typeof window !== 'undefined') {
+      await init();
+    }
 
     if (ortSession && ortApi) {
       return runSerialized(async () => {
@@ -1750,6 +1941,12 @@ export function createRssiDetector({ onStatusChange } = {}) {
         isTta: false,
       };
       return buildResultFromCache(cached, thresholds);
+    }
+
+    if (typeof window !== 'undefined') {
+      throw new Error(
+        'Leaf AI model could not finish loading. Check your internet connection once and scan again.',
+      );
     }
 
     const rgba = sourceCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, width, height).data;

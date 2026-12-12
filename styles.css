@@ -770,6 +770,48 @@ html[data-theme="dark"] .icon-sun { display: none; }
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: opacity 150ms var(--ease-out);
+}
+
+.canvas-viewport[data-busy="true"] .canvas-fit {
+  opacity: 0.72;
+}
+
+.stage-loading-pill {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  padding: 8px 15px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(8, 16, 11, 0.90);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: var(--stage-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.loading-ring {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid rgba(237, 244, 239, 0.24);
+  border-top-color: #34d399;
+  animation: rssi-spin 720ms linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes rssi-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 #leaf-canvas {

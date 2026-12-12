@@ -261,3 +261,62 @@ test('Non-leaf OOD gate rejects dark RGB laptop/grey keycaps with No-Leaf prompt
   const skyCheck = analyzeLeafPresence(skyLeaf, 640, 640);
   assert.equal(skyCheck.isLeaf, true);
 });
+
+test('Canopy shadows, tan scale shells, and harvested dry stalks/straw never trigger false RSSI boxes', () => {
+  // 1. Shaded dark-green leaf edges & inter-leaf canopy shadows have G > R chlorophyll bounce -> greenShadow, never sooty_mold
+  const shadedEdge = classifyFoliarPixel(36, 42, 22);
+  assert.equal(shadedEdge.isGreenShadow, true);
+  assert.equal(shadedEdge.isSooty, false);
+
+  // 2. Tan scale shells & dry harvested sugarcane stalks/straw have weak blue absorption -> skin/straw, never yellowing
+  const tanScaleBody = classifyFoliarPixel(143, 119, 95);
+  assert.equal(tanScaleBody.isSkin, true);
+  assert.equal(tanScaleBody.isChlorotic, false);
+
+  const dryStalkRind = classifyFoliarPixel(169, 128, 108);
+  assert.equal(dryStalkRind.isSkin, true);
+  assert.equal(dryStalkRind.isChlorotic, false);
+
+  // 3. Canopy shadow gap between healthy green leaves must be vetoed by calibrateNeuralCandidates
+  const canopy = new Uint8ClampedArray(640 * 640 * 4);
+  for (let y = 0; y < 640; y++) {
+    for (let x = 0; x < 640; x++) {
+      const o = (y * 640 + x) * 4;
+      if ((x % 64) < 38) {
+        canopy[o] = 68; canopy[o + 1] = 152; canopy[o + 2] = 56; canopy[o + 3] = 255; // lit green blade
+      } else {
+        canopy[o] = 32; canopy[o + 1] = 38; canopy[o + 2] = 22; canopy[o + 3] = 255; // inter-leaf green shadow
+      }
+    }
+  }
+  const shadowVetoed = calibrateNeuralCandidates(
+    [{ box: { left: 120, top: 140, width: 90, height: 140 }, classIndex: 0, score: 0.74 }],
+    canopy,
+    { padX: 0, padY: 0, scale: 1, imageWidth: 640, imageHeight: 640 },
+  );
+  assert.equal(shadowVetoed.length, 0);
+
+  // 4. Pile of harvested brown sugarcane stalks & dry straw with scattered grass wisps -> stalk_or_straw prompt
+  const stalkPile = new Uint8ClampedArray(640 * 640 * 4);
+  for (let y = 0; y < 640; y++) {
+    for (let x = 0; x < 640; x++) {
+      const o = (y * 640 + x) * 4;
+      if (y >= 300 && y <= 318 && x >= 100 && x <= 520) {
+        stalkPile[o] = 72; stalkPile[o + 1] = 148; stalkPile[o + 2] = 60; stalkPile[o + 3] = 255; // thin grass wisp (~2%)
+      } else if ((x + y) % 3 === 0) {
+        stalkPile[o] = 169; stalkPile[o + 1] = 128; stalkPile[o + 2] = 108; stalkPile[o + 3] = 255; // dry straw
+      } else {
+        stalkPile[o] = 138; stalkPile[o + 1] = 104; stalkPile[o + 2] = 80; stalkPile[o + 3] = 255; // cut brown stalk
+      }
+    }
+  }
+  const stalkCheck = analyzeLeafPresence(stalkPile, 640, 640);
+  assert.equal(stalkCheck.isLeaf, false);
+  assert.equal(stalkCheck.reason, 'stalk_or_straw');
+  const stalkAssessment = evaluateAssessment([], 640, 640, {
+    isLeaf: stalkCheck.isLeaf,
+    leafReason: stalkCheck.reason,
+  });
+  assert.equal(stalkAssessment.severity.id, 'no_leaf');
+  assert.match(stalkAssessment.severity.label, /Scan a Live Leaf Blade Instead/);
+});
