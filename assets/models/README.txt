@@ -1,16 +1,18 @@
- Sugarcane RSSI YOLOv8n Web Model Assets
+Sugarcane RSSI YOLOv8n Web Model Assets
 =======================================
 
-Trained Notebook:
-  https://colab.research.google.com/drive/1M8oVUFWkft07H0oXB-9BF75qc8iIiCNw
+Built by: colab/train_rssi_yolov8n.py
+  ROBOFLOW_API_KEY=... python colab/train_rssi_yolov8n.py --data ../datasets
+  (8 GB Mac: add --batch 8 --workers 2; Colab GPU: defaults are fine)
 
-Classes (nc = 2, imgsz = 640, 4,500-image stratified v4 fine-tune: 4,000 train / 300 val / 100 test + 100 OOD):
+Classes (nc = 3, imgsz = 640, 2,500 images: 2,000 train / 350 fine-tune / 150 test):
   0: sooty_mold
   1: yellowing
+  2: rssi_scale
 
-Option A — Drop-In Static Bundle (Auto-loaded on startup):
-  1. Run the export snippet in `colab/connect_rssi_yolov8n.py` inside your Colab notebook.
-  2. Rename the downloaded `best.onnx` to `assets/models/rssi_yolov8n.onnx` (or load `best.onnx` directly via the "Model" drawer in the web app, which caches it in IndexedDB).
+Files:
+  rssi_yolov8n.onnx  model; per-class confidence cutoffs in metadata key "rssi_calibration"
+  labels.txt         class names, in order
+  eval.json          test-split results written by the training script
 
-Option B — Live Colab GPU Tunnel:
-  Run Section 2 of `colab/connect_rssi_yolov8n.py` in Google Colab and paste the printed tunnel URL into the "Model" drawer in the web app.
+To try another model, load its .onnx from the "Model" drawer in the web app (cached in IndexedDB).

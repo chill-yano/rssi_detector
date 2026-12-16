@@ -10,11 +10,12 @@ import {
 } from '../src/assessment.js';
 import {
   analyzeLeafPresence,
-  calibrateNeuralCandidates,
   classifyFoliarPixel,
   createRssiDetector,
   extractYoloCandidates,
+  findForegroundLeaf,
   flipNchwHorizontalInPlace,
+  keepForegroundCandidates,
   wbf,
 } from '../src/detector.js';
 import { renderPresetRgba } from '../src/samples.js';
@@ -81,7 +82,7 @@ test('2-Class Foliar CV detector stages Healthy, Early RSSI, Moderate RSSI, and 
   }
 });
 
-test('classifyFoliarPixel & calibrateNeuralCandidates reject human skin and snap boxes to sick leaf', () => {
+test('classifyFoliarPixel rejects skin and the foreground filter keeps only boxes on the leaf in front', () => {
   // Warm human skin (lit & shaded) must be flagged as skin, never chlorosis
   assert.equal(classifyFoliarPixel(205, 152, 115).isSkin, true);
   assert.equal(classifyFoliarPixel(205, 152, 115).isChlorotic, false);
@@ -109,14 +110,18 @@ test('classifyFoliarPixel & calibrateNeuralCandidates reject human skin and snap
     }
   }
 
-  const refined = calibrateNeuralCandidates(
-    [{ box: { left: 150, top: 20, width: 390, height: 590 }, classIndex: 1, score: 0.82 }],
-    buf,
-    { padX: 0, padY: 0, scale: 1, imageWidth: 640, imageHeight: 640 },
+  // Only boxes on the leaf in front survive: a box over the hand is dropped, a box on the leaf is kept.
+  const fg = findForegroundLeaf(buf, 640, 640);
+  const kept = keepForegroundCandidates(
+    [
+      { box: { left: 165, top: 40, width: 75, height: 500 }, classIndex: 1, score: 0.82 },
+      { box: { left: 300, top: 40, width: 200, height: 500 }, classIndex: 0, score: 0.9 },
+    ],
+    fg,
+    640,
+    640,
   );
-  assert.equal(refined.length, 1);
-  const rightEdge = refined[0].box.left + refined[0].box.width;
-  assert.ok(rightEdge < 280, `Expected hand (x>=250..520) excluded, got rightEdge=${rightEdge}`);
+  assert.deepEqual(kept.map((c) => c.classIndex), [1]);
 
   const fused = wbf(
     [
@@ -217,14 +222,6 @@ test('Non-leaf OOD gate rejects dark RGB laptop/grey keycaps with No-Leaf prompt
   assert.equal(reapplied.isLeaf, false);
   assert.equal(reapplied.detections.length, 0);
 
-  // Even if YOLOv8n emits an 86% sooty_mold box on the laptop, calibrateNeuralCandidates drops it
-  const survived = calibrateNeuralCandidates(
-    [{ box: { left: 70, top: 90, width: 490, height: 360 }, classIndex: 0, score: 0.86 }],
-    laptop,
-    { padX: 0, padY: 0, scale: 1, imageWidth: 640, imageHeight: 640 },
-  );
-  assert.equal(survived.length, 0);
-
   const noLeafAssessment = evaluateAssessment(detRes.detections, 640, 640, {
     isLeaf: detRes.isLeaf,
     leafReason: detRes.leafReason,
@@ -277,25 +274,6 @@ test('Canopy shadows, tan scale shells, and harvested dry stalks/straw never tri
   assert.equal(dryStalkRind.isSkin, true);
   assert.equal(dryStalkRind.isChlorotic, false);
 
-  // 3. Canopy shadow gap between healthy green leaves must be vetoed by calibrateNeuralCandidates
-  const canopy = new Uint8ClampedArray(640 * 640 * 4);
-  for (let y = 0; y < 640; y++) {
-    for (let x = 0; x < 640; x++) {
-      const o = (y * 640 + x) * 4;
-      if ((x % 64) < 38) {
-        canopy[o] = 68; canopy[o + 1] = 152; canopy[o + 2] = 56; canopy[o + 3] = 255; // lit green blade
-      } else {
-        canopy[o] = 32; canopy[o + 1] = 38; canopy[o + 2] = 22; canopy[o + 3] = 255; // inter-leaf green shadow
-      }
-    }
-  }
-  const shadowVetoed = calibrateNeuralCandidates(
-    [{ box: { left: 120, top: 140, width: 90, height: 140 }, classIndex: 0, score: 0.74 }],
-    canopy,
-    { padX: 0, padY: 0, scale: 1, imageWidth: 640, imageHeight: 640 },
-  );
-  assert.equal(shadowVetoed.length, 0);
-
   // 4. Pile of harvested brown sugarcane stalks & dry straw with scattered grass wisps -> stalk_or_straw prompt
   const stalkPile = new Uint8ClampedArray(640 * 640 * 4);
   for (let y = 0; y < 640; y++) {
@@ -339,11 +317,81 @@ test('Canopy shadows, tan scale shells, and harvested dry stalks/straw never tri
       }
     }
   }
-  const marginalKept = calibrateNeuralCandidates(
-    [{ box: { left: 458, top: 40, width: 42, height: 520 }, classIndex: 0, score: 0.78 }],
-    marginalLeaf,
-    { padX: 0, padY: 0, scale: 1, imageWidth: 640, imageHeight: 640, isPhase2TightBoxes: true },
+  // Mold on the leaf edge stays; a box out on the blurred background is dropped.
+  const marginFg = findForegroundLeaf(marginalLeaf, 640, 640);
+  const marginKept = keepForegroundCandidates(
+    [
+      { box: { left: 450, top: 40, width: 30, height: 520 }, classIndex: 0, score: 0.78 },
+      { box: { left: 540, top: 200, width: 60, height: 200 }, classIndex: 0, score: 0.8 },
+    ],
+    marginFg,
+    640,
+    640,
   );
-  assert.equal(marginalKept.length, 1);
-  assert.equal(marginalKept[0].classIndex, 0);
+  assert.deepEqual(marginKept.map((c) => c.box.left), [450]);
+});
+
+test('Scale insects count toward the stage, and every result explains its confidence', () => {
+  const box = (left, top, width = 30, height = 20) => ({ left, top, width, height });
+  const scale = (n, conf = 0.9) =>
+    Array.from({ length: n }, (_, i) => ({ box: box(20 + i * 35, 300), label: 'rssi_scale', confidence: conf, classIndex: 2 }));
+
+  const fewScale = evaluateAssessment(scale(2), 640, 640);
+  assert.equal(fewScale.severity.id, 'mild');
+  assert.equal(fewScale.scaleCount, 2);
+  assert.match(fewScale.spotSummary, /2 scale insect spots/);
+
+  const colony = evaluateAssessment(scale(9), 640, 640);
+  assert.equal(colony.severity.id, 'moderate');
+
+  const colonyAndMold = evaluateAssessment(
+    [...scale(9), { box: box(0, 0, 320, 320), label: 'sooty_mold', confidence: 0.8, classIndex: 0 }],
+    640,
+    640,
+    { leafAreaFrac: 0.5 },
+  );
+  assert.equal(colonyAndMold.severity.id, 'severe');
+  // 320x320 of a 640x640 photo whose leaf covers half of it: 50% of the leaf, not 25% of the photo.
+  assert.equal(colonyAndMold.sootyMoldAreaPct, 50);
+
+  for (const a of [fewScale, colony, colonyAndMold]) {
+    assert.ok(a.confidence.value > 0 && a.confidence.value < 1);
+    assert.match(a.confidence.level, /^(High|Medium|Low)$/);
+    assert.ok(a.confidence.reasons.length >= 1);
+  }
+  assert.equal(colony.confidence.level, 'High');
+
+  // Six colonies sits on the line between Early and Moderate: confidence drops and says why.
+  const onLine = evaluateAssessment(scale(6), 640, 640);
+  assert.ok(onLine.confidence.value < colony.confidence.value);
+  assert.ok(onLine.confidence.reasons.some((r) => /close to the line/.test(r)));
+
+  // Yellowing alone is a weak sign of RSSI.
+  const yellowOnly = evaluateAssessment(
+    [{ box: box(60, 60, 160, 220), label: 'yellowing', confidence: 0.9, classIndex: 1 }],
+    640,
+    640,
+  );
+  assert.ok(yellowOnly.confidence.value < 0.75);
+  assert.ok(yellowOnly.confidence.reasons.some((r) => /other causes/.test(r)));
+
+  // Healthy: certain when nothing came close, less so after a near miss.
+  assert.equal(evaluateAssessment([], 640, 640).confidence.level, 'High');
+  const nearMiss = evaluateAssessment([], 640, 640, { nearMissScore: 0.9 });
+  assert.equal(nearMiss.confidence.level, 'Low');
+  assert.ok(nearMiss.confidence.reasons.some((r) => /closer photo/.test(r)));
+
+  assert.equal(evaluateAssessment([], 640, 640, { isLeaf: false }).confidence, null);
+});
+
+test('a mold-blackened close-up defeats the leaf mask, so every detection is kept and areas use the whole photo', () => {
+  const buf = new Uint8ClampedArray(640 * 640 * 4);
+  for (let i = 0; i < buf.length; i += 4) {
+    buf[i] = 30; buf[i + 1] = 30; buf[i + 2] = 28; buf[i + 3] = 255; // sooty black, no green
+  }
+  const fg = findForegroundLeaf(buf, 640, 640);
+  assert.equal(fg.mask, null);
+  assert.equal(fg.areaFrac, 1);
+  const cands = [{ box: { left: 10, top: 10, width: 50, height: 50 }, classIndex: 0, score: 0.6 }];
+  assert.equal(keepForegroundCandidates(cands, fg, 640, 640).length, 1);
 });

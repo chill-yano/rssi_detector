@@ -30,7 +30,7 @@ export const SEVERITY_META = {
     label: 'Healthy Sugarcane Leaf',
     shortLabel: 'Healthy',
     description:
-      'This leaf looks clean and green — no RSSI yellowing or black sooty mold symptoms were spotted.',
+      'No RSSI signs were spotted on this leaf: no scale insects, no black sooty mold and no yellowing.',
     firstStep:
       'Keep checking the underside of lower leaves every 1–2 weeks so you catch any pests early.',
   },
@@ -42,7 +42,7 @@ export const SEVERITY_META = {
     label: 'Early Signs of RSSI',
     shortLabel: 'Early RSSI',
     description:
-      'Leaf yellowing was spotted on the blade — an early RSSI symptom caused by sap-feeding stress before black sooty mold develops.',
+      'An early RSSI sign was spotted: a few scale insects or leaf yellowing, before black sooty mold has grown.',
     firstStep:
       'Turn the leaf over and check along the center vein for tiny flat bugs or white cottony spots.',
   },
@@ -54,7 +54,7 @@ export const SEVERITY_META = {
     label: 'Likely RSSI Infection',
     shortLabel: 'Moderate RSSI',
     description:
-      'Black powdery sooty mold was spotted on the leaf — an active RSSI disease symptom that grows on sticky residue left by feeding scale colonies.',
+      'Clear RSSI signs were spotted: a growing scale insect colony or black sooty mold, which grows on the sticky waste feeding insects leave.',
     firstStep:
       'Spray the underside of affected leaves with soapy water, farm mineral oil, or a locally recommended scale treatment.',
   },
@@ -66,7 +66,7 @@ export const SEVERITY_META = {
     label: 'High RSSI Risk — Act Fast',
     shortLabel: 'Severe RSSI',
     description:
-      'Both leaf yellowing and heavy black sooty mold were spotted (or heavy mold coverage), showing severe RSSI leaf damage that blocks sunlight and spreads fast.',
+      'Several RSSI signs were spotted together (or heavy black mold), showing an established infestation that blocks sunlight and spreads fast.',
     firstStep:
       'Contact your local agriculture office for targeted scale control and isolate this row right away.',
   },
@@ -167,22 +167,16 @@ const ACTIONS_BY_SEVERITY = {
   ],
 };
 
+const SYMPTOMS = {
+  sooty_mold: { id: 'sooty_mold', label: 'Black Sooty Mold', shortLabel: 'Black Mold', stageHint: 'Active RSSI sign' },
+  yellowing: { id: 'yellowing', label: 'Leaf Yellowing', shortLabel: 'Yellowing', stageHint: 'Early RSSI sign' },
+  rssi_scale: { id: 'rssi_scale', label: 'Scale Insects / Wax Sacs', shortLabel: 'Scale Insects', stageHint: 'Direct RSSI sign' },
+};
+const CLASS_ORDER = ['sooty_mold', 'yellowing', 'rssi_scale'];
+
 export function getSymptomMeta(rawLabel, classIndex = 0) {
   const norm = String(rawLabel || '').trim().toLowerCase();
-  if (norm === 'yellowing' || norm === 'yellow' || classIndex === 1) {
-    return {
-      id: 'yellowing',
-      label: 'Leaf Yellowing',
-      shortLabel: 'Yellowing',
-      stageHint: 'Early RSSI symptom',
-    };
-  }
-  return {
-    id: 'sooty_mold',
-    label: 'Black Sooty Mold',
-    shortLabel: 'Black Mold',
-    stageHint: 'Active RSSI symptom',
-  };
+  return SYMPTOMS[norm] || SYMPTOMS[CLASS_ORDER[classIndex]] || SYMPTOMS.sooty_mold;
 }
 
 /**
@@ -246,27 +240,37 @@ export function computeExactUnionArea(boxes) {
   return totalArea;
 }
 
-function buildPlainSpotSummary(yellowingCount, sootyMoldCount) {
-  if (yellowingCount === 0 && sootyMoldCount === 0) return 'No problem spots found';
-  const parts = [];
-  if (yellowingCount > 0) {
-    parts.push(`${yellowingCount} yellow area${yellowingCount > 1 ? 's' : ''}`);
-  }
-  if (sootyMoldCount > 0) {
-    parts.push(`${sootyMoldCount} black mold spot${sootyMoldCount > 1 ? 's' : ''}`);
-  }
-  return `${parts.join(' + ')} found`;
+function plural(n, word) {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
+function buildPlainSpotSummary(yellowingCount, sootyMoldCount, scaleCount) {
+  const parts = [];
+  if (scaleCount > 0) parts.push(plural(scaleCount, 'scale insect spot'));
+  if (sootyMoldCount > 0) parts.push(plural(sootyMoldCount, 'black mold spot'));
+  if (yellowingCount > 0) parts.push(plural(yellowingCount, 'yellow area'));
+  return parts.length ? `${parts.join(' + ')} found` : 'No problem spots found';
+}
+
+const pct = (x) => `${Math.round(x * 100)}%`;
+
+function confidenceLevel(value) {
+  return value >= 0.75 ? 'High' : value >= 0.5 ? 'Medium' : 'Low';
+}
+
+const HEAVY_SCALE_COUNT = 6;
+const HEAVY_MOLD_PCT = 25;
+
 /**
- * Maps sugarcane leaf sickness detections (`0: sooty_mold`, `1: yellowing`)
- * into 4 plain-English RSSI infection stages (`healthy`, `mild`, `moderate`, `severe`).
+ * Maps detections (`0: sooty_mold`, `1: yellowing`, `2: rssi_scale`) into 4 plain-English RSSI stages,
+ * with a confidence for the stage and the reasons behind it.
+ * `leafAreaFrac`: share of the photo covered by the leaf in front; `nearMissScore`: best rejected match.
  */
 export function evaluateAssessment(
   detections,
   imageWidth,
   imageHeight,
-  { isLeaf = true, leafReason = 'ok' } = {},
+  { isLeaf = true, leafReason = 'ok', leafAreaFrac = 1, nearMissScore = 0 } = {},
 ) {
   if (isLeaf === false) {
     const base = SEVERITY_META.no_leaf;
@@ -306,117 +310,124 @@ export function evaluateAssessment(
       lesionCount: 0,
       sootyMoldCount: 0,
       yellowingCount: 0,
+      scaleCount: 0,
       sootyMoldAreaPct: 0,
       yellowingAreaPct: 0,
       affectedAreaPct: 0,
       maxConfidence: 0,
       avgConfidence: 0,
       riskIndex: 0,
+      confidence: null,
       actions: [],
     };
   }
 
+  const nearMiss = Math.max(0, Math.min(1, nearMissScore || 0));
   if (!detections || detections.length === 0) {
-    const sev = SEVERITY_META.healthy;
+    // nearMiss = best rejected match as a share of its cutoff: 0.9 means it almost counted.
+    const value = Math.max(0.05, 1 - 0.8 * nearMiss);
+    const reasons = ['No scale insects, black sooty mold or yellowing were found on the leaf in front.'];
+    reasons.push(
+      nearMiss >= 0.5
+        ? `The strongest weak signal reached ${pct(nearMiss)} of the level needed to count, so a closer photo is worth taking.`
+        : 'Nothing on the leaf came close to looking like an RSSI sign.',
+    );
+    reasons.push('Scale insects often hide under the leaf: check the underside too.');
     return {
       isLeaf: true,
       leafReason: 'ok',
-      severity: sev,
+      severity: SEVERITY_META.healthy,
       stageIndex: 0,
       spotSummary: 'No problem spots found',
       lesionCount: 0,
       sootyMoldCount: 0,
       yellowingCount: 0,
+      scaleCount: 0,
       sootyMoldAreaPct: 0,
       yellowingAreaPct: 0,
       affectedAreaPct: 0,
       maxConfidence: 0,
       avgConfidence: 0,
       riskIndex: 0,
+      confidence: { value: Number(value.toFixed(2)), level: confidenceLevel(value), reasons },
       actions: ACTIONS_BY_SEVERITY.healthy,
     };
   }
 
   const maxW = imageWidth > 0 ? imageWidth : 640;
   const maxH = imageHeight > 0 ? imageHeight : 640;
-  const imageArea = maxW * maxH;
+  // Areas are measured against the leaf in front, not the whole photo (background is not leaf).
+  const leafArea = maxW * maxH * Math.min(1, Math.max(0.05, leafAreaFrac || 1));
 
+  const byClass = { sooty_mold: [], yellowing: [], rssi_scale: [] };
   let maxConf = 0;
   let sumConf = 0;
-  let sootyMoldCount = 0;
-  let yellowingCount = 0;
-  const allBoxes = [];
-  const sootyBoxes = [];
-  const yellowBoxes = [];
-
   for (const d of detections) {
-    if (d.confidence > maxConf) maxConf = d.confidence;
+    maxConf = Math.max(maxConf, d.confidence);
     sumConf += d.confidence;
-
-    const sym = d.symptom || getSymptomMeta(d.label, d.classIndex);
-    const isYellow = sym.id === 'yellowing';
-    if (isYellow) yellowingCount++;
-    else sootyMoldCount++;
-
     const left = Math.min(Math.max(0, d.box.left), maxW);
     const top = Math.min(Math.max(0, d.box.top), maxH);
     const right = Math.min(Math.max(0, d.box.left + d.box.width), maxW);
     const bottom = Math.min(Math.max(0, d.box.top + d.box.height), maxH);
-    if (right > left && bottom > top) {
-      const box = { left, top, width: right - left, height: bottom - top };
-      allBoxes.push(box);
-      if (isYellow) yellowBoxes.push(box);
-      else sootyBoxes.push(box);
-    }
+    const box = right > left && bottom > top ? { left, top, width: right - left, height: bottom - top } : null;
+    byClass[(d.symptom || getSymptomMeta(d.label, d.classIndex)).id].push({ box, confidence: d.confidence });
   }
 
-  const toPct = (area) =>
-    area <= 0 ? 0 : Number(Math.min(100, Math.max(0.1, (area / imageArea) * 100)).toFixed(1));
+  const areaPct = (items) =>
+    Number(Math.min(100, (computeExactUnionArea(items.map((i) => i.box).filter(Boolean)) / leafArea) * 100).toFixed(1));
+  const top = (items) => items.reduce((m, i) => Math.max(m, i.confidence), 0);
 
-  const avgConf = sumConf / detections.length;
-  const affectedAreaPct = toPct(computeExactUnionArea(allBoxes));
-  const sootyMoldAreaPct = toPct(computeExactUnionArea(sootyBoxes));
-  const yellowingAreaPct = toPct(computeExactUnionArea(yellowBoxes));
+  const scaleCount = byClass.rssi_scale.length;
+  const sootyMoldCount = byClass.sooty_mold.length;
+  const yellowingCount = byClass.yellowing.length;
+  const sootyMoldAreaPct = areaPct(byClass.sooty_mold);
+  const yellowingAreaPct = areaPct(byClass.yellowing);
+  const affectedAreaPct = areaPct([...byClass.sooty_mold, ...byClass.yellowing, ...byClass.rssi_scale]);
 
-  let severityKey = 'mild';
-  if (sootyMoldCount > 0 && yellowingCount > 0) {
-    severityKey = 'severe';
-  } else if (
-    sootyMoldCount > 0 &&
-    ((sootyMoldAreaPct >= 28.0 && maxConf >= 0.68) || sootyMoldCount >= 8)
-  ) {
-    severityKey = 'severe';
-  } else if (sootyMoldCount > 0) {
-    severityKey = 'moderate';
-  } else {
-    severityKey = 'mild';
-  }
+  // Points per sign: insects feed (scale) -> leaf yellows -> honeydew grows black mold.
+  const scalePts = scaleCount === 0 ? 0 : scaleCount >= HEAVY_SCALE_COUNT ? 2 : 1;
+  const moldPts = sootyMoldCount === 0 ? 0 : sootyMoldAreaPct >= HEAVY_MOLD_PCT ? 3 : 2;
+  const yellowPts = yellowingCount > 0 ? 1 : 0;
+  const points = scalePts + moldPts + yellowPts;
+  const severityKey = points >= 3 ? 'severe' : points === 2 ? 'moderate' : 'mild';
 
-  let riskIndex = 0;
-  if (severityKey === 'mild') {
-    riskIndex = Math.min(
-      40,
-      Math.round(18 + Math.min(12, yellowingAreaPct * 0.25) + Math.min(5, yellowingCount * 1.4) + avgConf * 5),
-    );
-  } else if (severityKey === 'moderate') {
-    riskIndex = Math.min(
-      72,
-      Math.round(44 + Math.min(16, sootyMoldAreaPct * 0.65) + Math.min(7, sootyMoldCount * 1.3) + avgConf * 5),
-    );
-  } else {
-    const compoundBonus = sootyMoldCount > 0 && yellowingCount > 0 ? 6 : 0;
-    riskIndex = Math.min(
-      100,
-      Math.round(
-        75 +
-          compoundBonus +
-          Math.min(11, sootyMoldAreaPct * 0.4 + yellowingAreaPct * 0.18) +
-          Math.min(5, detections.length * 0.75) +
-          avgConf * 3,
-      ),
+  const reasons = [];
+  const evidence = [];
+  if (scaleCount > 0) {
+    evidence.push(top(byClass.rssi_scale));
+    reasons.push(
+      `${plural(scaleCount, 'scale insect spot')} found (strongest match ${pct(top(byClass.rssi_scale))})` +
+        (scalePts === 2 ? ` — ${HEAVY_SCALE_COUNT} or more means a growing colony.` : ' — a direct sign of RSSI.'),
     );
   }
+  if (sootyMoldCount > 0) {
+    evidence.push(top(byClass.sooty_mold));
+    reasons.push(
+      `Black sooty mold covers about ${sootyMoldAreaPct}% of the leaf (strongest match ${pct(top(byClass.sooty_mold))})` +
+        (moldPts === 3 ? ` — over ${HEAVY_MOLD_PCT}% blocks sunlight and means heavy feeding.` : ' — it grows on sticky waste left by feeding insects.'),
+    );
+  }
+  if (yellowingCount > 0) {
+    evidence.push(top(byClass.yellowing));
+    reasons.push(`Leaf yellowing found on about ${yellowingAreaPct}% of the leaf (strongest match ${pct(top(byClass.yellowing))}).`);
+  }
 
+  let value = evidence.reduce((a, b) => a + b, 0) / evidence.length;
+  // Near a stage line, a slightly different photo could tip the result.
+  const nearLine =
+    (scaleCount > 0 && Math.abs(scaleCount - HEAVY_SCALE_COUNT) <= 1) ||
+    (sootyMoldCount > 0 && Math.abs(sootyMoldAreaPct - HEAVY_MOLD_PCT) <= 4);
+  if (nearLine) {
+    value *= 0.85;
+    reasons.push('The result is close to the line between two stages, so a second photo is worth taking.');
+  }
+  if (points === yellowPts) {
+    value *= 0.8;
+    reasons.push('Yellowing alone has other causes (dry weather, low nitrogen): look for scale insects under the leaf to confirm RSSI.');
+  }
+  value = Math.max(0.05, Math.min(0.99, value));
+
+  const riskIndex = Math.min(100, Math.round((points / 6) * 85 + value * 15));
   const severity = SEVERITY_META[severityKey];
 
   return {
@@ -424,16 +435,18 @@ export function evaluateAssessment(
     leafReason: 'ok',
     severity,
     stageIndex: severity.stage,
-    spotSummary: buildPlainSpotSummary(yellowingCount, sootyMoldCount),
+    spotSummary: buildPlainSpotSummary(yellowingCount, sootyMoldCount, scaleCount),
     lesionCount: detections.length,
     sootyMoldCount,
     yellowingCount,
+    scaleCount,
     sootyMoldAreaPct,
     yellowingAreaPct,
     affectedAreaPct,
     maxConfidence: maxConf,
-    avgConfidence: avgConf,
+    avgConfidence: sumConf / detections.length,
     riskIndex,
+    confidence: { value: Number(value.toFixed(2)), level: confidenceLevel(value), reasons },
     actions: ACTIONS_BY_SEVERITY[severityKey],
   };
 }
@@ -460,9 +473,15 @@ export function formatTextReport({
     `RESULT: ${assessment.severity.label} (${assessment.severity.badgeText})`,
     `What Was Found: ${assessment.spotSummary}`,
   );
+  if (assessment.confidence) {
+    lines.push(
+      `Confidence: ${assessment.confidence.level} (${Math.round(assessment.confidence.value * 100)}%)`,
+      ...assessment.confidence.reasons.map((r) => `  - ${r}`),
+    );
+  }
   if (assessment.lesionCount > 0) {
     lines.push(
-      `Details: ${assessment.yellowingCount} Yellowing, ${assessment.sootyMoldCount} Black Sooty Mold (${assessment.affectedAreaPct.toFixed(1)}% of photo)`,
+      `Details: ${assessment.scaleCount} Scale Insects, ${assessment.sootyMoldCount} Black Sooty Mold, ${assessment.yellowingCount} Yellowing (${assessment.affectedAreaPct.toFixed(1)}% of leaf)`,
     );
   }
   if (inferenceTimeMs > 0) {
@@ -499,12 +518,14 @@ export function formatJsonReport({
       severityLabel: assessment.severity.label,
       spotSummary: assessment.spotSummary,
       riskIndex: assessment.riskIndex,
+      confidence: assessment.confidence,
       lesionCount: assessment.lesionCount,
       symptoms: {
         sooty_mold: assessment.sootyMoldCount,
         yellowing: assessment.yellowingCount,
+        rssi_scale: assessment.scaleCount,
       },
-      affectedAreaPercentage: assessment.affectedAreaPct,
+      affectedLeafPercentage: assessment.affectedAreaPct,
       inferenceTimeMs,
       preventionSteps: assessment.actions,
       detections: detections.map((d, idx) => ({
@@ -533,7 +554,7 @@ function escapeCsvCell(value) {
 
 export function formatSessionCsv(records) {
   const header =
-    'timestamp,source,rssi_stage,result,yellowing_spots,black_mold_spots,affected_area_pct,field_note';
+    'timestamp,source,rssi_stage,result,confidence,scale_insect_spots,yellowing_spots,black_mold_spots,affected_leaf_pct,field_note';
   const rows = records.map((r) => {
     const a = r.assessment;
     return [
@@ -543,6 +564,8 @@ export function formatSessionCsv(records) {
         ? 'No Leaf'
         : `Stage ${a.stageIndex ?? a.severity.stage ?? 0}`,
       escapeCsvCell(a.severity.shortLabel),
+      a.confidence ? `${a.confidence.level} ${Math.round(a.confidence.value * 100)}%` : '',
+      a.scaleCount ?? 0,
       a.yellowingCount,
       a.sootyMoldCount,
       a.affectedAreaPct.toFixed(1),

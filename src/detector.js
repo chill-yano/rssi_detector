@@ -1,23 +1,23 @@
 import { getSymptomMeta } from './assessment.js';
 
-export const DEFAULT_LABELS = ['sooty_mold', 'yellowing'];
+export const DEFAULT_LABELS = ['sooty_mold', 'yellowing', 'rssi_scale'];
 
 const MODEL_SIZE = 640;
 const PLANE_SIZE = MODEL_SIZE * MODEL_SIZE;
 const INV_255 = 1 / 255;
 const CACHE_FLOOR_CONF = 0.04;
 const MAX_CACHED_CANDIDATES = 400;
-const MAX_DETECTIONS = 12;
+const MAX_DETECTIONS = 30;
 const ORT_CDN_BASES = [
   'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/',
   'https://unpkg.com/onnxruntime-web@1.20.1/dist/',
   'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.20.1/',
 ];
-const BUNDLED_ONNX_URL = './assets/models/rssi_yolov8n.onnx?v=5';
+const BUNDLED_ONNX_URL = './assets/models/rssi_yolov8n.onnx?v=6';
 const IDB_NAME = 'rssi_yolov8n_store_v1';
 const IDB_STORE = 'onnx_models';
 const IDB_CUSTOM_KEY = 'active_yolov8n_onnx';
-const IDB_BUNDLED_KEY = 'bundled_yolov8n_onnx_v5';
+const IDB_BUNDLED_KEY = 'bundled_yolov8n_onnx_v6';
 
 const sharedNchwBuffer = new Float32Array(3 * PLANE_SIZE);
 
@@ -511,324 +511,157 @@ export function wbf(
     .sort((a, b) => b.score - a.score);
 }
 
+const FG_GRID = 64;
+const MIN_RELIABLE_LEAF_AREA = 0.25;
+
 /**
- * Connected-component Leaf-vs-Skin refiner over `640x640` letterbox RGBA:
- * - Excludes human skin/hands (`YCrCb`), soil, and off-leaf background shadows.
- * - Snaps wide `yellowing` boxes tightly onto connected chlorotic leaf clusters
- *   so hand-held field photos wrap only the sick sugarcane blade, never fingers.
+ * Finds the leaf in front: the largest, most central connected plant region (green, yellowing,
+ * shaded or grey-green blade), with holes filled so mold patches and insects sitting on it count
+ * as part of the leaf. Returns a mask in normalized photo coordinates.
  */
-function findAnchoredClusters(targetGrid, anchorGrid, gw, gh, requireAnchor, minCount) {
-  const total = gw * gh;
-  const visited = new Uint8Array(total);
-  const queue = [];
-  const validClusters = [];
-
-  for (let sy = 0; sy < gh; sy++) {
-    for (let sx = 0; sx < gw; sx++) {
-      const sIdx = sy * gw + sx;
-      if (!targetGrid[sIdx] || visited[sIdx]) continue;
-      visited[sIdx] = 1;
-      queue.length = 0;
-      queue.push(sIdx);
-
-      let minCx = sx;
-      let maxCx = sx;
-      let minCy = sy;
-      let maxCy = sy;
-      let count = 0;
-      let anchored = !requireAnchor;
-
-      let head = 0;
-      while (head < queue.length) {
-        const curr = queue[head++];
-        const cy = Math.floor(curr / gw);
-        const cx = curr % gw;
-        count++;
-        if (cx < minCx) minCx = cx;
-        if (cx > maxCx) maxCx = cx;
-        if (cy < minCy) minCy = cy;
-        if (cy > maxCy) maxCy = cy;
-
-        for (let dy = -2; dy <= 2; dy++) {
-          const ny = cy + dy;
-          if (ny < 0 || ny >= gh) continue;
-          for (let dx = -2; dx <= 2; dx++) {
-            const nx = cx + dx;
-            if (nx < 0 || nx >= gw) continue;
-            const nIdx = ny * gw + nx;
-            if (anchorGrid[nIdx]) anchored = true;
-            if (targetGrid[nIdx] && !visited[nIdx]) {
-              visited[nIdx] = 1;
-              queue.push(nIdx);
-            }
-          }
-        }
-      }
-
-      if (anchored && count >= minCount) {
-        validClusters.push({ minCx, maxCx, minCy, maxCy, count });
-      }
+export function findForegroundLeaf(rgba, width, height, bounds = null) {
+  const x0 = bounds ? bounds.x1 : 0;
+  const y0 = bounds ? bounds.y1 : 0;
+  const w = bounds ? bounds.x2 - bounds.x1 : width;
+  const h = bounds ? bounds.y2 - bounds.y1 : height;
+  const n = FG_GRID;
+  const total = n * n;
+  const plant = new Uint8Array(total);
+  for (let gy = 0; gy < n; gy++) {
+    const py = Math.min(height - 1, Math.floor(y0 + ((gy + 0.5) * h) / n));
+    for (let gx = 0; gx < n; gx++) {
+      const px = Math.min(width - 1, Math.floor(x0 + ((gx + 0.5) * w) / n));
+      const off = (py * width + px) * 4;
+      const r = rgba[off];
+      const g = rgba[off + 1];
+      const b = rgba[off + 2];
+      const p = classifyFoliarPixel(r, g, b);
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      // Mold-dulled blades turn grey-green; straw and soil stay red-brown (r > g), so they are left out.
+      const sat = (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(1, Math.max(r, g, b));
+      const greyGreen =
+        !p.isSkin && !p.isArtificialCool && g >= r + 2 && g >= b + 4 && sat >= 0.08 && luma >= 35 && luma <= 215;
+      plant[gy * n + gx] = p.isGreen || p.isChlorotic || p.isGreenShadow || greyGreen ? 1 : 0;
     }
   }
 
-  validClusters.sort((a, b) => b.count - a.count);
-  return validClusters;
+  const label = new Int32Array(total).fill(-1);
+  const queue = new Int32Array(total);
+  let best = -1;
+  let bestScore = 0;
+  let comp = 0;
+  for (let i = 0; i < total; i++) {
+    if (!plant[i] || label[i] >= 0) continue;
+    let head = 0;
+    let tail = 0;
+    let count = 0;
+    let sx = 0;
+    let sy = 0;
+    queue[tail++] = i;
+    label[i] = comp;
+    while (head < tail) {
+      const c = queue[head++];
+      const cx = c % n;
+      const cy = (c - cx) / n;
+      count++;
+      sx += cx;
+      sy += cy;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
+        const ni = ny * n + nx;
+        if (plant[ni] && label[ni] < 0) {
+          label[ni] = comp;
+          queue[tail++] = ni;
+        }
+      }
+    }
+    const dist = Math.hypot(sx / count / n - 0.5, sy / count / n - 0.5) / 0.7071;
+    const score = count * (1 - 0.6 * dist);
+    if (score > bestScore) {
+      bestScore = score;
+      best = comp;
+    }
+    comp++;
+  }
+
+  const mask = new Uint8Array(total);
+  if (best < 0) return { mask: null, grid: n, areaFrac: 1 };
+  for (let i = 0; i < total; i++) mask[i] = label[i] === best ? 1 : 0;
+
+  // Fill holes: background reached from the border stays out, enclosed cells join the leaf.
+  const outside = new Uint8Array(total);
+  let head = 0;
+  let tail = 0;
+  for (let i = 0; i < total; i++) {
+    const x = i % n;
+    const y = (i - x) / n;
+    if ((x === 0 || y === 0 || x === n - 1 || y === n - 1) && !mask[i]) {
+      outside[i] = 1;
+      queue[tail++] = i;
+    }
+  }
+  while (head < tail) {
+    const c = queue[head++];
+    const cx = c % n;
+    const cy = (c - cx) / n;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
+      const ni = ny * n + nx;
+      if (!mask[ni] && !outside[ni]) {
+        outside[ni] = 1;
+        queue[tail++] = ni;
+      }
+    }
+  }
+  let area = 0;
+  for (let i = 0; i < total; i++) {
+    if (!outside[i]) mask[i] = 1;
+    area += mask[i];
+  }
+
+  // Grow by one cell so symptoms on the leaf edge (mold rims, insects on the margin) stay inside.
+  const grown = mask.slice();
+  for (let i = 0; i < total; i++) {
+    if (mask[i]) continue;
+    const x = i % n;
+    const y = (i - x) / n;
+    if ((x > 0 && mask[i - 1]) || (x < n - 1 && mask[i + 1]) || (y > 0 && mask[i - n]) || (y < n - 1 && mask[i + n])) {
+      grown[i] = 1;
+    }
+  }
+  const areaFrac = area / total;
+  // Mold-blackened or close-up blades defeat the color mask; then the leaf fills the frame, so keep every detection.
+  if (areaFrac < MIN_RELIABLE_LEAF_AREA) return { mask: null, grid: n, areaFrac: 1 };
+  return { mask: grown, grid: n, areaFrac };
 }
 
-export function calibrateNeuralCandidates(
-  candidates,
-  rgba640,
-  {
-    padX = 0,
-    padY = 0,
-    scale = 1,
-    imageWidth = MODEL_SIZE,
-    imageHeight = MODEL_SIZE,
-    isPhase2TightBoxes = false,
-  } = {},
-) {
-  if (!rgba640 || !candidates || candidates.length === 0) return candidates || [];
-
-  // Deduplicate near-identical stride-neighbor anchors (same class & TTA pass, IoU > 0.80)
-  // before 40x40 pixel grid calibration to avoid sub-grid sampling jitter and cut CPU cost 5x.
-  const orderedRaw = [...candidates].sort((a, b) => b.score - a.score);
-  const uniqueRaw = [];
-  for (let i = 0; i < orderedRaw.length; i++) {
-    const cand = orderedRaw[i];
-    if (cand.classIndex !== 0 && cand.classIndex !== 1) continue;
-    let isClone = false;
-    for (let j = 0; j < uniqueRaw.length; j++) {
-      const kept = uniqueRaw[j];
-      if (kept.classIndex === cand.classIndex && (kept.pass ?? 0) === (cand.pass ?? 0)) {
-        if (iou(cand.box, kept.box) > 0.80) {
-          isClone = true;
-          break;
-        }
-      }
-    }
-    if (!isClone) uniqueRaw.push(cand);
-  }
-
-  const activeW = Math.max(1, imageWidth * scale);
-  const activeH = Math.max(1, imageHeight * scale);
-  const activeArea = activeW * activeH;
-  const lxMin = padX;
-  const lyMin = padY;
-  const lxMax = clamp(padX + activeW, 0, MODEL_SIZE);
-  const lyMax = clamp(padY + activeH, 0, MODEL_SIZE);
-
-  const calibrated = [];
-
-  for (let idx = 0; idx < uniqueRaw.length; idx++) {
-    const c = uniqueRaw[idx];
-    const x1 = clamp(c.box.left * scale + padX, lxMin, lxMax);
-    const y1 = clamp(c.box.top * scale + padY, lyMin, lyMax);
-    const x2 = clamp((c.box.left + c.box.width) * scale + padX, lxMin, lxMax);
-    const y2 = clamp((c.box.top + c.box.height) * scale + padY, lyMin, lyMax);
-    const bw = x2 - x1;
-    const bh = y2 - y1;
-    if (bw < 8 || bh < 8) continue;
-
-    const gw = Math.min(40, Math.max(10, Math.round(bw / 12)));
-    const gh = Math.min(40, Math.max(10, Math.round(bh / 12)));
-    const total = gw * gh;
-    const greenGrid = new Uint8Array(total);
-    const chlorGrid = new Uint8Array(total);
-    const foliarGrid = new Uint8Array(total);
-    const sootGrid = new Uint8Array(total);
-
-    let greenCount = 0;
-    let greenShadowCount = 0;
-    let chloroticCount = 0;
-    let skinCount = 0;
-    let coolCount = 0;
-    let darkSootCount = 0;
-    let abyssCount = 0;
-
-    for (let gy = 0; gy < gh; gy++) {
-      const py = Math.min(MODEL_SIZE - 1, Math.max(0, Math.floor(y1 + ((gy + 0.5) * bh) / gh)));
-      for (let gx = 0; gx < gw; gx++) {
-        const px = Math.min(MODEL_SIZE - 1, Math.max(0, Math.floor(x1 + ((gx + 0.5) * bw) / gw)));
-        const off = (py * MODEL_SIZE + px) * 4;
-        const cls = classifyFoliarPixel(rgba640[off], rgba640[off + 1], rgba640[off + 2]);
-        const cellIdx = gy * gw + gx;
-        if (cls.isSkin) {
-          skinCount++;
-          continue;
-        }
-        if (cls.isArtificialCool) {
-          coolCount++;
-          continue;
-        }
-        if (cls.isGreen) {
-          greenGrid[cellIdx] = 1;
-          foliarGrid[cellIdx] = 1;
-          greenCount++;
-        } else if (cls.isGreenShadow) {
-          greenShadowCount++;
-        }
-        if (cls.isChlorotic) {
-          chlorGrid[cellIdx] = 1;
-          foliarGrid[cellIdx] = 1;
-          chloroticCount++;
-        }
-        if (cls.isSooty) {
-          sootGrid[cellIdx] = 1;
-          darkSootCount++;
-        } else if (cls.isAbyss) {
-          abyssCount++;
-        }
-      }
-    }
-
-    const foliarRatio = (greenCount + chloroticCount) / total;
-    const skinRatio = skinCount / total;
-    const coolRatio = coolCount / total;
-    const sootRatio = darkSootCount / total;
-    const abyssRatio = abyssCount / total;
-    const areaFrac = (bw * bh) / activeArea;
-    const score = c.score;
-
-    // Class 0 (`sooty_mold`): must sit ON or along the margin of a sugarcane leaf blade (never green canopy shadows or electronics)
-    if (c.classIndex === 0) {
-      const minSootRatio = isPhase2TightBoxes ? 0.025 : 0.05;
-      if (
-        sootRatio < minSootRatio ||
-        coolRatio >= 0.08 ||
-        skinRatio >= 0.28 ||
-        greenShadowCount > darkSootCount * 0.80 ||
-        (abyssRatio >= 0.28 && foliarRatio < 0.14)
-      ) {
-        continue;
-      }
-
-      const ringPad = 14;
-      const sideHits = [0, 0, 0, 0];
-      for (let t = 0; t < 12; t++) {
-        const frac = (t + 0.5) / 12;
-        const probes = [
-          [x1 + frac * bw, y1 - ringPad],
-          [x1 + frac * bw, y2 + ringPad],
-          [x1 - ringPad, y1 + frac * bh],
-          [x2 + ringPad, y1 + frac * bh],
-        ];
-        for (let side = 0; side < 4; side++) {
-          const rx = Math.round(probes[side][0]);
-          const ry = Math.round(probes[side][1]);
-          if (rx < lxMin || rx >= lxMax || ry < lyMin || ry >= lyMax) continue;
-          const off = (ry * MODEL_SIZE + rx) * 4;
-          const p = classifyFoliarPixel(rgba640[off], rgba640[off + 1], rgba640[off + 2]);
-          if (p.isGreen || p.isChlorotic) sideHits[side]++;
-        }
-      }
-      const foliarSides = sideHits.filter((n) => n >= 2).length;
-      const maxSideHits = Math.max(sideHits[0], sideHits[1], sideHits[2], sideHits[3]);
-      if (
-        foliarSides < 2 &&
-        !(maxSideHits >= 3 || (foliarSides >= 1 && foliarRatio >= 0.05) || foliarRatio >= 0.14)
-      ) {
-        continue;
-      }
-
-      const needsSootSnap =
-        (!isPhase2TightBoxes && areaFrac >= 0.26) ||
-        (areaFrac >= 0.45 && sootRatio < 0.16) ||
-        (foliarRatio + sootRatio < 0.44 && skinRatio + coolRatio >= 0.06);
-      if (!needsSootSnap) {
-        if (score >= CACHE_FLOOR_CONF) {
-          calibrated.push({ ...c, score: Number(score.toFixed(4)) });
-        }
-        continue;
-      }
-
-      const hasFoliarInside = greenCount + chloroticCount >= 3;
-      const sootClusters = findAnchoredClusters(sootGrid, foliarGrid, gw, gh, hasFoliarInside, 2);
-      if (sootClusters.length === 0) continue;
-
-      const cellW = bw / gw;
-      const cellH = bh / gh;
-      for (let k = 0; k < Math.min(2, sootClusters.length); k++) {
-        const cl = sootClusters[k];
-        if (k > 0 && cl.count < sootClusters[0].count * 0.25) break;
-        const rawX1 = x1 + cl.minCx * cellW;
-        const rawX2 = x1 + (cl.maxCx + 1) * cellW;
-        const rawY1 = y1 + cl.minCy * cellH;
-        const rawY2 = y1 + (cl.maxCy + 1) * cellH;
-        const padBx = Math.max(5, (rawX2 - rawX1) * 0.08);
-        const padBy = Math.max(5, (rawY2 - rawY1) * 0.08);
-        const snappedBox = mapBoxToOriginal({
-          x1: rawX1 - padBx,
-          y1: rawY1 - padBy,
-          x2: rawX2 + padBx,
-          y2: rawY2 + padBy,
-          padX,
-          padY,
-          scale,
-          imageWidth,
-          imageHeight,
-        });
-        const subScore = k === 0 ? score : score * 0.88;
-        if (subScore >= CACHE_FLOOR_CONF && snappedBox.width > 2 && snappedBox.height > 2) {
-          calibrated.push({ ...c, box: snappedBox, score: Number(subScore.toFixed(4)) });
-        }
-      }
-      continue;
-    }
-
-    // Class 1 (`yellowing`): reject skin/cool-LED/non-leaf boxes & snap wide/hand/trash-overlapping boxes onto leaf clusters
-    if (coolRatio >= 0.10 || (chloroticCount === 0 && (foliarRatio < 0.14 || skinRatio >= 0.14))) {
-      continue;
-    }
-
-    const needsLeafSnap =
-      (!isPhase2TightBoxes && areaFrac >= 0.24) || skinRatio >= 0.08 || coolRatio >= 0.04;
-
-    if (!needsLeafSnap) {
-      calibrated.push({ ...c, score: Number(score.toFixed(4)) });
-      continue;
-    }
-
-    if (chloroticCount === 0) continue;
-
-    const requireNearGreen = greenCount >= Math.max(4, Math.round(total * 0.02));
-    const minCluster = requireNearGreen ? 2 : Math.max(5, Math.round(total * 0.018));
-    const validClusters = findAnchoredClusters(chlorGrid, greenGrid, gw, gh, requireNearGreen, minCluster);
-
-    if (validClusters.length === 0) continue;
-
-    const cellW = bw / gw;
-    const cellH = bh / gh;
-
-    for (let k = 0; k < Math.min(2, validClusters.length); k++) {
-      const cl = validClusters[k];
-      if (k > 0 && cl.count < validClusters[0].count * 0.22) break;
-      const rawX1 = x1 + cl.minCx * cellW;
-      const rawX2 = x1 + (cl.maxCx + 1) * cellW;
-      const rawY1 = y1 + cl.minCy * cellH;
-      const rawY2 = y1 + (cl.maxCy + 1) * cellH;
-      const padBx = Math.max(6, (rawX2 - rawX1) * 0.08);
-      const padBy = Math.max(6, (rawY2 - rawY1) * 0.06);
-
-      const snappedBox = mapBoxToOriginal({
-        x1: rawX1 - padBx,
-        y1: rawY1 - padBy,
-        x2: rawX2 + padBx,
-        y2: rawY2 + padBy,
-        padX,
-        padY,
-        scale,
-        imageWidth,
-        imageHeight,
-      });
-      const subScore = k === 0 ? score : score * 0.88;
-      if (subScore >= CACHE_FLOOR_CONF && snappedBox.width > 2 && snappedBox.height > 2) {
-        calibrated.push({ ...c, box: snappedBox, score: Number(subScore.toFixed(4)) });
-      }
+/** Share of a box (photo pixels) that lies on the foreground leaf. */
+export function foregroundShare(box, fg, imageWidth, imageHeight) {
+  if (!fg?.mask) return 1;
+  const n = fg.grid;
+  const steps = 6;
+  let hits = 0;
+  for (let j = 0; j < steps; j++) {
+    for (let i = 0; i < steps; i++) {
+      const u = (box.left + ((i + 0.5) * box.width) / steps) / imageWidth;
+      const v = (box.top + ((j + 0.5) * box.height) / steps) / imageHeight;
+      const gx = Math.min(n - 1, Math.max(0, Math.floor(u * n)));
+      const gy = Math.min(n - 1, Math.max(0, Math.floor(v * n)));
+      hits += fg.mask[gy * n + gx];
     }
   }
+  return hits / (steps * steps);
+}
 
-  calibrated.sort((a, b) => b.score - a.score);
-  return calibrated.slice(0, MAX_CACHED_CANDIDATES);
+const MIN_FOREGROUND_SHARE = 0.35;
+
+/** Drops detections that sit on background leaves, straw, soil or hands rather than the leaf in front. */
+export function keepForegroundCandidates(candidates, fg, imageWidth, imageHeight) {
+  return candidates.filter((c) => foregroundShare(c.box, fg, imageWidth, imageHeight) >= MIN_FOREGROUND_SHARE);
 }
 
 /**
@@ -1333,7 +1166,7 @@ function isValidOnnxBytes(arrayBuffer) {
   return new Uint8Array(arrayBuffer, 0, 1)[0] !== 0x3c;
 }
 
-function parseEmbeddedOnnxCalibration(arrayBuffer) {
+export function parseEmbeddedOnnxCalibration(arrayBuffer) {
   if (typeof TextDecoder === 'undefined' || !arrayBuffer || arrayBuffer.byteLength < 512) {
     return null;
   }
@@ -1349,17 +1182,68 @@ function parseEmbeddedOnnxCalibration(arrayBuffer) {
   }
 }
 
-function buildResultFromCache(cache, { confThreshold = 0.25, iouThreshold = 0.45 } = {}) {
-  const above = [];
-  for (let i = 0; i < cache.candidates.length; i++) {
-    const c = cache.candidates[i];
-    if (c.score < confThreshold) break;
-    above.push(c);
+/**
+ * One scan of a letterboxed photo: leaf gate, model (plus a mirrored pass on deep scan),
+ * foreground-leaf filter. Returns the cache `buildResultFromCache` reads. Shared by the app and the evaluation script.
+ */
+export async function scanLetterboxed(session, inputTensor, letterbox, width, height, { deepScan = false, labels = DEFAULT_LABELS, classConf = [] } = {}) {
+  const { scale, newW, newH, padX, padY, rgba640 } = letterbox;
+  const active = { x1: padX, y1: padY, x2: padX + newW, y2: padY + newH };
+  const base = { width, height, labels, classConf, engineMode: 'onnx', isTta: deepScan };
+  const leafCheck = analyzeLeafPresence(rgba640, MODEL_SIZE, MODEL_SIZE, active);
+
+  const inputName = session.inputNames[0];
+  const outputName = session.outputNames[0];
+  const opts = { minConfidence: CACHE_FLOOR_CONF, padX, padY, scale, inputWidth: MODEL_SIZE, inputHeight: MODEL_SIZE, imageWidth: width, imageHeight: height };
+  let outputs0 = null;
+  let outputs1 = null;
+  try {
+    outputs0 = await session.run({ [inputName]: inputTensor });
+    const out0 = outputs0[outputName];
+    let raw = extractYoloCandidates(out0.data, out0.dims, opts).map((c) => ({ ...c, pass: 0 }));
+    if (deepScan) {
+      flipNchwHorizontalInPlace(inputTensor.data, MODEL_SIZE);
+      outputs1 = await session.run({ [inputName]: inputTensor });
+      const out1 = outputs1[outputName];
+      const pass1 = extractYoloCandidates(out1.data, out1.dims, { ...opts, padX: MODEL_SIZE - newW - padX }).map((c) => ({
+        box: { left: clamp(width - (c.box.left + c.box.width), 0, width), top: c.box.top, width: c.box.width, height: c.box.height },
+        classIndex: c.classIndex,
+        score: c.score,
+        pass: 1,
+      }));
+      raw = [...raw, ...pass1];
+    }
+    const fg = findForegroundLeaf(rgba640, MODEL_SIZE, MODEL_SIZE, active);
+    const candidates = keepForegroundCandidates(raw, fg, width, height).sort((a, b) => b.score - a.score);
+    // The color gate misreads blue-green and mold-greyed blades; a confident RSSI sign on the leaf overrides it.
+    const confidentSign = candidates.some((c) => c.score >= (classConf[c.classIndex] ?? 0.25));
+    if (!leafCheck.isLeaf && !confidentSign) {
+      return { ...base, isLeaf: false, leafReason: leafCheck.reason, candidates: [] };
+    }
+    return { ...base, isLeaf: true, leafReason: 'ok', leafAreaFrac: fg.areaFrac, candidates };
+  } finally {
+    if (outputs0) for (const k of Object.keys(outputs0)) outputs0[k]?.dispose?.();
+    if (outputs1) for (const k of Object.keys(outputs1)) outputs1[k]?.dispose?.();
+  }
+}
+
+export function classConfFor(labels, calibration) {
+  return labels.map((l) => calibration?.optimal_conf?.[l]);
+}
+
+export function buildResultFromCache(cache, { confThreshold = 0.25, iouThreshold = 0.45 } = {}) {
+  // Per-class cutoffs tuned on the fine-tune split; the sensitivity slider (default 0.25) shifts them together.
+  const shift = confThreshold - 0.25;
+  const cutoff = (c) => clamp((cache.classConf?.[c] ?? 0.25) + shift, 0.05, 0.95);
+  const above = cache.candidates.filter((c) => c.score >= cutoff(c.classIndex));
+  let nearMissScore = 0;
+  for (const c of cache.candidates) {
+    if (c.score < cutoff(c.classIndex)) nearMissScore = Math.max(nearMissScore, c.score / cutoff(c.classIndex));
   }
 
   const kept = wbf(above, iouThreshold, MAX_DETECTIONS, true, Boolean(cache.isTta));
   const detections = kept
-    .filter((c) => c.score >= confThreshold)
+    .filter((c) => c.score >= cutoff(c.classIndex))
     .map((c) => {
       const rawLabel = cache.labels[c.classIndex] || `class_${c.classIndex}`;
       return {
@@ -1388,6 +1272,8 @@ function buildResultFromCache(cache, { confThreshold = 0.25, iouThreshold = 0.45
     detections,
     isLeaf: true,
     leafReason: 'ok',
+    leafAreaFrac: cache.leafAreaFrac ?? 1,
+    nearMissScore,
     imageWidth: cache.width,
     imageHeight: cache.height,
     inferenceTimeMs: cache.inferenceTimeMs,
@@ -1771,106 +1657,14 @@ export function createRssiDetector({ onStatusChange } = {}) {
     if (ortSession && ortApi) {
       return runSerialized(async () => {
         const t0 = performance.now();
-        const { scale, newW, newH, padX, padY, rgba640 } = letterboxToNchw(
-          sourceCanvas,
-          width,
-          height,
-          sharedNchwBuffer,
-        );
-        const leafCheck = analyzeLeafPresence(rgba640, MODEL_SIZE, MODEL_SIZE, {
-          x1: padX,
-          y1: padY,
-          x2: padX + newW,
-          y2: padY + newH,
+        const letterbox = letterboxToNchw(sourceCanvas, width, height, sharedNchwBuffer);
+        cached = await scanLetterboxed(ortSession, reusableInputTensor, letterbox, width, height, {
+          deepScan,
+          labels,
+          classConf: classConfFor(labels, embeddedCalibration),
         });
-        if (!leafCheck.isLeaf) {
-          cached = {
-            width,
-            height,
-            isLeaf: false,
-            leafReason: leafCheck.reason,
-            inferenceTimeMs: Math.max(1, Math.round(performance.now() - t0)),
-            candidates: [],
-            labels,
-            engineMode: 'onnx',
-            isTta: deepScan,
-          };
-          return buildResultFromCache(cached, thresholds);
-        }
-
-        const inputName = ortSession.inputNames[0];
-        const outputName = ortSession.outputNames[0];
-
-        let outputs0 = null;
-        let outputs1 = null;
-        try {
-          outputs0 = await ortSession.run({ [inputName]: reusableInputTensor });
-          const out0 = outputs0[outputName];
-          const pass0 = extractYoloCandidates(out0.data, out0.dims, {
-            minConfidence: CACHE_FLOOR_CONF,
-            padX,
-            padY,
-            scale,
-            inputWidth: MODEL_SIZE,
-            inputHeight: MODEL_SIZE,
-            imageWidth: width,
-            imageHeight: height,
-          }).map((c) => ({ ...c, pass: 0 }));
-
-          let rawCombined = pass0;
-
-          if (deepScan) {
-            flipNchwHorizontalInPlace(sharedNchwBuffer, MODEL_SIZE);
-            outputs1 = await ortSession.run({ [inputName]: reusableInputTensor });
-            const out1 = outputs1[outputName];
-            const pass1 = extractYoloCandidates(out1.data, out1.dims, {
-              minConfidence: CACHE_FLOOR_CONF,
-              padX: MODEL_SIZE - newW - padX,
-              padY,
-              scale,
-              inputWidth: MODEL_SIZE,
-              inputHeight: MODEL_SIZE,
-              imageWidth: width,
-              imageHeight: height,
-            }).map((c) => ({
-              box: {
-                left: clamp(width - (c.box.left + c.box.width), 0, width),
-                top: c.box.top,
-                width: c.box.width,
-                height: c.box.height,
-              },
-              classIndex: c.classIndex,
-              score: c.score,
-              pass: 1,
-            }));
-            rawCombined = [...pass0, ...pass1];
-          }
-
-          const candidates = calibrateNeuralCandidates(rawCombined, rgba640, {
-            padX,
-            padY,
-            scale,
-            imageWidth: width,
-            imageHeight: height,
-            isPhase2TightBoxes: Boolean(embeddedCalibration),
-          });
-
-          cached = {
-            width,
-            height,
-            isLeaf: true,
-            leafReason: 'ok',
-            inferenceTimeMs: Math.max(1, Math.round(performance.now() - t0)),
-            candidates,
-            labels,
-            engineMode: 'onnx',
-            isTta: deepScan,
-          };
-          return buildResultFromCache(cached, thresholds);
-        } finally {
-          if (outputs0) for (const k of Object.keys(outputs0)) outputs0[k]?.dispose?.();
-          if (outputs1) for (const k of Object.keys(outputs1)) outputs1[k]?.dispose?.();
-        }
+        cached.inferenceTimeMs = Math.max(1, Math.round(performance.now() - t0));
+        return buildResultFromCache(cached, thresholds);
       });
     }
 
@@ -1936,14 +1730,16 @@ export function createRssiDetector({ onStatusChange } = {}) {
         .filter((c) => c.score >= CACHE_FLOOR_CONF && c.box.width > 0.5 && c.box.height > 0.5)
         .sort((a, b) => b.score - a.score)
         .slice(0, MAX_CACHED_CANDIDATES);
+      const fg = findForegroundLeaf(localRgba, width, height);
 
       cached = {
         width,
         height,
         isLeaf: true,
         leafReason: 'ok',
+        leafAreaFrac: fg.areaFrac,
         inferenceTimeMs: Math.max(1, Math.round(performance.now() - t0)),
-        candidates,
+        candidates: keepForegroundCandidates(candidates, fg, width, height),
         labels,
         engineMode: 'colab',
         isTta: false,

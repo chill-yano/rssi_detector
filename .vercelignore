@@ -10,3 +10,4 @@ DESIGN.md
 PRODUCT.md
 *.log
 .DS_Store
+.claude

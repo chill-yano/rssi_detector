@@ -98,6 +98,9 @@ const els = {
   severityHeading: document.getElementById('severity-heading'),
   stageTrack: document.getElementById('stage-track'),
   severityDesc: document.getElementById('severity-desc'),
+  severityConfidence: document.getElementById('severity-confidence'),
+  confidenceLevel: document.getElementById('confidence-level'),
+  confidenceReasons: document.getElementById('confidence-reasons'),
   firstStepText: document.getElementById('first-step-text'),
   btnExpandSteps: document.getElementById('btn-expand-steps'),
   expandStepsLabel: document.getElementById('expand-steps-label'),
@@ -164,8 +167,24 @@ function releaseCanvas(c) {
   c.height = 0;
 }
 
-function isYellowingDetection(det) {
-  return det.symptom?.id === 'yellowing' || det.classIndex === 1;
+// Each sign has its own color and marker shape, so they stay distinct without color vision.
+const SYMPTOM_STYLE = {
+  sooty_mold: { color: '#f87171', fill: 'rgba(248, 113, 113, 0.13)', active: '#b91c1c', shape: 'circle' },
+  yellowing: { color: '#fbbf24', fill: 'rgba(251, 191, 36, 0.11)', active: '#b45309', shape: 'diamond' },
+  rssi_scale: { color: '#a78bfa', fill: 'rgba(167, 139, 250, 0.14)', active: '#6d28d9', shape: 'square' },
+};
+
+function symptomStyle(det) {
+  return SYMPTOM_STYLE[det.symptom?.id] || SYMPTOM_STYLE.sooty_mold;
+}
+
+function assessmentOptions(result) {
+  return {
+    isLeaf: result.isLeaf !== false,
+    leafReason: result.leafReason || 'ok',
+    leafAreaFrac: result.leafAreaFrac,
+    nearMissScore: result.nearMissScore,
+  };
 }
 
 function setSheetMode(mode, { resetScroll = false } = {}) {
@@ -343,10 +362,7 @@ async function runScanFromCanvas(offscreen, label, { recordToLog = true } = {}) 
 
   if (seq !== state.scanSeq) return;
 
-  const assessment = evaluateAssessment(result.detections, width, height, {
-    isLeaf: result.isLeaf !== false,
-    leafReason: result.leafReason || 'ok',
-  });
+  const assessment = evaluateAssessment(result.detections, width, height, assessmentOptions(result));
   state.result = result;
   state.assessment = assessment;
 
@@ -403,6 +419,7 @@ function reapplyCurrentThresholds() {
   const isLeaf = updated.isLeaf !== false && state.result?.isLeaf !== false;
   const leafReason = updated.leafReason || state.result?.leafReason || 'ok';
   const assessment = evaluateAssessment(updated.detections, updated.imageWidth, updated.imageHeight, {
+    ...assessmentOptions(updated),
     isLeaf,
     leafReason,
   });
@@ -433,10 +450,12 @@ function scheduleThresholdReapply() {
   });
 }
 
-function drawBadgeMarker(ctx, cx, cy, isYellow, color) {
+function drawBadgeMarker(ctx, cx, cy, shape, color) {
   ctx.fillStyle = color;
   ctx.beginPath();
-  if (isYellow) {
+  if (shape === 'square') {
+    ctx.rect(cx - 3, cy - 3, 6, 6);
+  } else if (shape === 'diamond') {
     const r = 3.6;
     ctx.moveTo(cx, cy - r);
     ctx.lineTo(cx + r, cy);
@@ -516,27 +535,25 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
   for (const i of boxOrder) {
     const det = detections[i];
     const isSel = state.selectedIndex === i;
-    const isYellow = isYellowingDetection(det);
+    const style = symptomStyle(det);
     const x = det.box.left * sx;
     const y = det.box.top * sy;
     const w = det.box.width * sx;
     const h = det.box.height * sy;
 
-    const classColor = isYellow ? '#fbbf24' : '#f87171';
+    const classColor = style.color;
     const strokeColor = isSel ? '#ffffff' : classColor;
 
     if (state.showBoxes || isSel) {
       ctx.save();
       ctx.fillStyle = isSel
         ? 'rgba(237, 244, 239, 0.16)'
-        : isYellow
-          ? 'rgba(251, 191, 36, 0.11)'
-          : 'rgba(248, 113, 113, 0.13)';
+        : style.fill;
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, 6);
       ctx.fill();
 
-      ctx.setLineDash(!isSel && isYellow ? [5, 4] : []);
+      ctx.setLineDash(!isSel && style.shape === 'diamond' ? [5, 4] : []);
       ctx.strokeStyle = strokeColor;
       ctx.lineWidth = isSel ? 2.2 : 1.3;
       ctx.stroke();
@@ -576,11 +593,11 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
     const isSel = state.selectedIndex === i;
     if (!isSel && (!state.showLabels || unselectedDrawn >= MAX_UNSELECTED_BADGES)) continue;
 
-    const isYellow = isYellowingDetection(det);
+    const style = symptomStyle(det);
     const x = det.box.left * sx;
     const y = det.box.top * sy;
     const h = det.box.height * sy;
-    const classColor = isYellow ? '#fbbf24' : '#f87171';
+    const classColor = style.color;
 
     const sym = det.symptom;
     const text = `${sym.shortLabel} ${Math.round(det.confidence * 100)}%`;
@@ -615,8 +632,8 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
     ctx.fill();
     ctx.stroke();
 
-    const markerColor = isSel ? (isYellow ? '#b45309' : '#b91c1c') : classColor;
-    drawBadgeMarker(ctx, chosenRect.x + padH + 2.5, chosenRect.y + badgeH * 0.5, isYellow, markerColor);
+    const markerColor = isSel ? style.active : classColor;
+    drawBadgeMarker(ctx, chosenRect.x + padH + 2.5, chosenRect.y + badgeH * 0.5, style.shape, markerColor);
 
     ctx.fillStyle = isSel ? '#08100b' : '#edf4ef';
     ctx.textBaseline = 'middle';
@@ -659,11 +676,10 @@ function renderLesionControls() {
     const chip = document.createElement('button');
     chip.type = 'button';
     const active = state.selectedIndex === idx;
-    const isYellow = isYellowingDetection(d);
     chip.className = `lesion-chip${active ? ' is-active' : ''}`;
 
     const glyph = document.createElement('span');
-    glyph.className = `chip-glyph ${isYellow ? 'chip-glyph-yellowing' : 'chip-glyph-sooty'}`;
+    glyph.className = `chip-glyph chip-glyph-${d.symptom.id}`;
     glyph.setAttribute('aria-hidden', 'true');
 
     const txt = document.createElement('span');
@@ -721,6 +737,13 @@ function renderDiagnosisPanel() {
   els.spotSummary.textContent = a.spotSummary;
   els.severityHeading.textContent = a.severity.label;
   els.severityDesc.textContent = a.severity.description;
+  els.severityConfidence.hidden = !a.confidence;
+  if (a.confidence) {
+    els.confidenceLevel.textContent = `${a.confidence.level} confidence · ${Math.round(a.confidence.value * 100)}%`;
+    els.confidenceReasons.replaceChildren(
+      ...a.confidence.reasons.map((r) => Object.assign(document.createElement('li'), { textContent: r })),
+    );
+  }
 
   if (isNoLeaf) {
     lastProtocolSeverityId = '';
@@ -825,10 +848,7 @@ function renderScoutingLog() {
         state.result.detections,
         state.result.imageWidth,
         state.result.imageHeight,
-        {
-          isLeaf: state.result.isLeaf !== false,
-          leafReason: state.result.leafReason || 'ok',
-        },
+        assessmentOptions(state.result),
       );
 
       renderDiagnosisPanel();
@@ -1461,7 +1481,7 @@ els.workbench.addEventListener('click', () => {
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=11').then((reg) => reg.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=12').then((reg) => reg.update()).catch(() => {});
   });
 }
 

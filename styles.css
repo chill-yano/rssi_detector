@@ -135,6 +135,11 @@ body {
   overflow: hidden;
 }
 
+p,
+li {
+  text-wrap: pretty;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
@@ -381,7 +386,7 @@ html[data-theme="dark"] .icon-sun { display: none; }
 }
 
 .tta-sub {
-  font-size: 0.74rem;
+  font-size: 0.8rem;
   color: var(--color-ink-muted);
 }
 
@@ -873,7 +878,7 @@ html[data-theme="dark"] .icon-sun { display: none; }
   display: inline-block;
 }
 
-.chip-glyph-sooty {
+.chip-glyph-sooty_mold {
   border-radius: 50%;
   background-color: #f87171;
 }
@@ -884,12 +889,21 @@ html[data-theme="dark"] .icon-sun { display: none; }
   background-color: #fbbf24;
 }
 
-.lesion-chip.is-active .chip-glyph-sooty {
+.lesion-chip.is-active .chip-glyph-sooty_mold {
   background-color: #b91c1c;
 }
 
 .lesion-chip.is-active .chip-glyph-yellowing {
   background-color: #b45309;
+}
+
+.chip-glyph-rssi_scale {
+  border-radius: 1px;
+  background-color: #a78bfa;
+}
+
+.lesion-chip.is-active .chip-glyph-rssi_scale {
+  background-color: #6d28d9;
 }
 
 /* Status dots */
@@ -1181,6 +1195,29 @@ html[data-theme="dark"] .icon-sun { display: none; }
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.44;
+  color: var(--color-ink);
+}
+
+.verdict-confidence {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+
+.confidence-level {
+  margin: 0 0 4px;
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--color-tag-ink);
+}
+
+.confidence-reasons {
+  margin: 0;
+  padding-left: 1.1em;
+  font-size: 0.8rem;
+  line-height: 1.4;
   color: var(--color-ink);
 }
 
