@@ -4,7 +4,7 @@
 Trained Notebook:
   https://colab.research.google.com/drive/1M8oVUFWkft07H0oXB-9BF75qc8iIiCNw
 
-Classes (nc = 2, imgsz = 640):
+Classes (nc = 2, imgsz = 640, 4,500-image stratified v4 fine-tune: 4,000 train / 300 val / 100 test + 100 OOD):
   0: sooty_mold
   1: yellowing
 

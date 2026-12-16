@@ -884,11 +884,12 @@ html[data-theme="dark"] .icon-sun { display: none; }
   background-color: #fbbf24;
 }
 
-.chip-glyph-scale {
-  width: 6px;
-  height: 9px;
-  border-radius: 999px;
-  background-color: #fb923c;
+.lesion-chip.is-active .chip-glyph-sooty {
+  background-color: #b91c1c;
+}
+
+.lesion-chip.is-active .chip-glyph-yellowing {
+  background-color: #b45309;
 }
 
 /* Status dots */

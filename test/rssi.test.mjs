@@ -13,7 +13,6 @@ import {
   calibrateNeuralCandidates,
   classifyFoliarPixel,
   createRssiDetector,
-  detectEnclosedOnBladeScaleColonies,
   extractYoloCandidates,
   flipNchwHorizontalInPlace,
   wbf,
@@ -321,40 +320,30 @@ test('Canopy shadows, tan scale shells, and harvested dry stalks/straw never tri
   assert.equal(stalkAssessment.severity.id, 'no_leaf');
   assert.match(stalkAssessment.severity.label, /Scan a Live Leaf Blade Instead/);
 
-  // 5. Close-up green sugarcane leaf with enclosed oval RSSI scale insects & white cottony ovisac MUST detect RSSI Scale (`classIndex === 2`)
-  const scaleLeaf = new Uint8ClampedArray(640 * 640 * 4);
+  // 5. Strict 2-class RSSI leaf sickness preservation: outdoor pale chlorotic yellowing & marginal black sooty mold
+  const paleYellow = classifyFoliarPixel(165, 171, 125);
+  assert.equal(paleYellow.isChlorotic, true);
+  assert.equal(paleYellow.isSkin, false);
+
+  const marginalLeaf = new Uint8ClampedArray(640 * 640 * 4);
   for (let y = 0; y < 640; y++) {
     for (let x = 0; x < 640; x++) {
       const o = (y * 640 + x) * 4;
-      if (x >= 110 && x <= 530) {
+      if (x >= 120 && x <= 465) {
         const vein = x % 8 === 0 ? -12 : 6;
-        scaleLeaf[o] = 56 + vein; scaleLeaf[o + 1] = 138 + vein; scaleLeaf[o + 2] = 54; scaleLeaf[o + 3] = 255;
+        marginalLeaf[o] = 56 + vein; marginalLeaf[o + 1] = 142 + vein; marginalLeaf[o + 2] = 54; marginalLeaf[o + 3] = 255;
+      } else if (x > 465 && x <= 492) {
+        marginalLeaf[o] = 30; marginalLeaf[o + 1] = 29; marginalLeaf[o + 2] = 20; marginalLeaf[o + 3] = 255; // right-edge black mold
       } else {
-        scaleLeaf[o] = 24; scaleLeaf[o + 1] = 30; scaleLeaf[o + 2] = 24; scaleLeaf[o + 3] = 255;
+        marginalLeaf[o] = 195; marginalLeaf[o + 1] = 202; marginalLeaf[o + 2] = 196; marginalLeaf[o + 3] = 255; // bright bokeh background
       }
     }
   }
-  // Paint two oval red-striped tan RSSI scale insects + one white cottony ovisac inside the green lamina
-  for (const [cx, cy, rx, ry, col] of [
-    [260, 220, 12, 24, [156, 108, 62]],
-    [350, 380, 14, 26, [164, 114, 68]],
-    [390, 180, 13, 25, [215, 220, 206]],
-  ]) {
-    for (let dy = -ry; dy <= ry; dy++) {
-      for (let dx = -rx; dx <= rx; dx++) {
-        if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1.0) {
-          const o = ((cy + dy) * 640 + (cx + dx)) * 4;
-          scaleLeaf[o] = col[0]; scaleLeaf[o + 1] = col[1]; scaleLeaf[o + 2] = col[2];
-        }
-      }
-    }
-  }
-  const scaleHits = detectEnclosedOnBladeScaleColonies(scaleLeaf, 640, 640);
-  assert.equal(scaleHits.length, 3);
-  assert.equal(scaleHits[0].classIndex, 2);
-  const scaleRes = createRssiDetector().detectRgba(scaleLeaf, 640, 640, { confThreshold: 0.25 });
-  const scaleEval = evaluateAssessment(scaleRes.detections, 640, 640);
-  assert.equal(scaleEval.severity.id, 'moderate');
-  assert.equal(scaleEval.scaleCount, 3);
-  assert.match(scaleEval.spotSummary, /3 RSSI scale spots found/);
+  const marginalKept = calibrateNeuralCandidates(
+    [{ box: { left: 458, top: 40, width: 42, height: 520 }, classIndex: 0, score: 0.78 }],
+    marginalLeaf,
+    { padX: 0, padY: 0, scale: 1, imageWidth: 640, imageHeight: 640, isPhase2TightBoxes: true },
+  );
+  assert.equal(marginalKept.length, 1);
+  assert.equal(marginalKept[0].classIndex, 0);
 });
