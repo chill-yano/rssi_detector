@@ -127,9 +127,11 @@ On the validation set (350 images) at the best epoch: precision 0.540, recall 0.
 | Recall | 86.1% | 86.1% |
 | Precision | 88.6% | 84.9% |
 | False alarms on clean leaves and objects | 10.3% | 14.1% |
-| TP / FP / TN / FN | 62 / 8 / 70 / 10 | not recorded |
+| TP / FP / TN / FN | 62 / 8 / 70 / 10 | 62 / 11 / 67 / 10 (derived†) |
 
 \*The full app pipeline adds the leaf check, the foreground filter, the per-class cutoffs and box fusion. It is what a user experiences.
+
+†Not logged directly; derived from the reported metrics. The test set has 72 positive and 78 negative photos (from the model-alone counts). Recall 0.861 gives TP 62 and FN 10; accuracy 0.860 gives 129 correct, so TN 67 and FP 11. These reproduce precision 0.849, F1 0.855 and the 14.1% false-alarm rate.
 
 **Signs found per image, full app pipeline:**
 
