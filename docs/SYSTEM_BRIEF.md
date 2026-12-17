@@ -70,7 +70,7 @@ Mold area is measured against the area of the leaf in front, not the whole photo
 | 0 (nothing found) | 0 | "No RSSI Signs Found" (the app deliberately does not say "healthy") |
 | 1 | 1 | "Early Signs of RSSI" |
 | 2 | 2 | "Likely RSSI Infection" |
-| 3 or more | 3 | "High RSSI Risk — Act Fast" |
+| 3 or more | 3 | "High RSSI risk" |
 | (failed the leaf check) | — | "Please Scan a Sugarcane Leaf" (or a too-dark, stalk or move-closer message) |
 
 **Confidence:**

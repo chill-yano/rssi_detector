@@ -209,14 +209,14 @@ The dark theme keeps the same roles: ground #0e1611, surface #152119, wash #1c2b
 - **Button** (600, 0.9375rem): full-size buttons.
 - **Confidence** (700, 0.8125rem, 0.03em, capitals, tabular figures): the reversed confidence bar.
 - **Label** (600, 0.8125rem): small buttons, drawer labels, toasts.
-- **Stamp meta** (700, 0.75rem, 0.04em, capitals, tabular figures): stage label and lot number inside the stamp.
+- **Stamp meta** (700, 0.75rem, 0.04em, capitals, tabular figures): stage label inside the stamp.
 - **Mark tag** (600, 11px): detection tags drawn on the canvas.
 
 **The Tall Face Once Rule.** The tall condensed face prints the verdict heading and nothing else; a second line in it on the screen makes it a theme instead of a stamp.
 
 **The Print Capitals Rule.** Copy is written in sentence case, with RSSI Check and Careful Check capitalised as product names. Capitals appear only as a CSS transform on the brand name, the verdict stamp and the confidence bar; the source text stays sentence case.
 
-**The Tabular Figures Rule.** Counts, percentages, lot numbers and step numbers use tabular figures and sit right-aligned where they end a row.
+**The Tabular Figures Rule.** Counts, percentages and step numbers use tabular figures and sit right-aligned where they end a row.
 
 ## Layout
 - Full-height app shell (`100dvh`, no page scroll): the photo plate on top, the result sheet below.
@@ -269,7 +269,7 @@ Plain rectangles stroked in the sign's colour (1.75px, 2.5px white when selected
 
 ### Result sheet (signature)
 Leaf white, 18px corners, 1.5px ink rule, no shadow. Header: grabber, the verdict stamp and the minimize control. Body: stage meter, confidence bar with reasons, first step, sign rows, description, then the prevention steps as ruled items.
-- **Verdict stamp:** a 2px border and text in the verdict ink, 10px corners; the tall condensed heading above a stamp-meta line with the stage label left and the lot number (`Lot MMDD-NN`) right. Minimized, the border and meta drop and the heading shrinks to 1.25rem.
+- **Verdict stamp:** a 2px border and text in the verdict ink, 10px corners; the tall condensed heading on one line (long labels shrink to fit, never wrap) above a stamp-meta line with the stage label. Minimized, the border and meta drop and the heading shrinks to 1.25rem.
 - **Stage meter:** four 9px segments drawn as a cane stalk with darker node joints; reached segments fill with the verdict ink, the current label bolds.
 - **Confidence bar:** the reversed block; level on the left, percentage on the right.
 - **Sign rows:** ruled table rows; a found sign takes the verdict ink and bold weight.
@@ -284,7 +284,7 @@ A dark pill at the top centre with light text and the toast shadow, announced po
 - **Do** keep the photo on top and the verdict, confidence and first step visible below it without scrolling on a phone.
 - **Do** ink the stamp, reached meter segments and found sign rows with the stage's verdict ink.
 - **Do** draw detections as plain boxes with a square flush tag in the sign's colour, and pair every sign with its marker shape (circle, diamond, square).
-- **Do** use tabular figures for counts, percentages and lot numbers.
+- **Do** use tabular figures for counts and percentages.
 - **Do** respect `prefers-reduced-motion` and keep focus outlines visible.
 
 ### Don't:

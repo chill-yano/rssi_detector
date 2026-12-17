@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-17T13:30:49Z",
+  "generatedAt": "2026-12-17T13:37:18Z",
   "title": "Design System: RSSI Check",
   "extensions": {
     "colorMeta": {
@@ -366,7 +366,7 @@
       },
       "stamp-meta": {
         "displayName": "Stamp meta",
-        "purpose": "Stage label and lot number inside the verdict stamp."
+        "purpose": "Stage label inside the verdict stamp."
       },
       "mark-tag": {
         "displayName": "Mark tag",
@@ -492,8 +492,8 @@
       "name": "Verdict Stamp",
       "kind": "custom",
       "refersTo": "verdict-stamp",
-      "description": "The stamped stage: tall condensed heading in the verdict ink over the stage label and lot number.",
-      "html": "<div class=\"ds-stamp\" style=\"--verdict-ink:#8a3a22\"><h2 class=\"ds-stamp-heading\">Likely RSSI infection</h2><p class=\"ds-stamp-meta\"><span>Stage 2 · Active risk</span><span>Lot 1217-01</span></p></div>",
+      "description": "The stamped stage: tall condensed heading in the verdict ink over the stage label, on one line.",
+      "html": "<div class=\"ds-stamp\" style=\"--verdict-ink:#8a3a22\"><h2 class=\"ds-stamp-heading\">Likely RSSI infection</h2><p class=\"ds-stamp-meta\"><span>Stage 2 · Active risk</span></p></div>",
       "css": "@font-face { font-family: 'Big Shoulders Display'; font-weight: 800; font-display: swap; src: url('assets/fonts/big-shoulders-display-800-latin.woff2') format('woff2'); } .ds-stamp { padding: 7px 10px 6px; border: 2px solid var(--verdict-ink, #24553a); border-radius: 10px; color: var(--verdict-ink, #24553a); background: var(--color-surface, #fbfcf7); max-width: 360px; } .ds-stamp-heading { margin: 0; font-family: 'Big Shoulders Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 1.9rem; font-weight: 800; line-height: 0.95; letter-spacing: 0.01em; text-transform: uppercase; text-wrap: balance; } .ds-stamp-meta { margin: 5px 0 0; display: flex; justify-content: space-between; gap: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-variant-numeric: tabular-nums; } .ds-stamp-meta span { white-space: nowrap; }"
     },
     {
@@ -562,7 +562,7 @@
       },
       {
         "name": "The Tabular Figures Rule",
-        "body": "Counts, percentages, lot numbers and step numbers use tabular figures and sit right-aligned where they end a row.",
+        "body": "Counts, percentages and step numbers use tabular figures and sit right-aligned where they end a row.",
         "section": "typography"
       },
       {
@@ -595,7 +595,7 @@
       "Do keep the photo on top and the verdict, confidence and first step visible below it without scrolling on a phone.",
       "Do ink the stamp, reached meter segments and found sign rows with the stage's verdict ink.",
       "Do draw detections as plain boxes with a square flush tag in the sign's colour, and pair every sign with its marker shape (circle, diamond, square).",
-      "Do use tabular figures for counts, percentages and lot numbers.",
+      "Do use tabular figures for counts and percentages.",
       "Do respect `prefers-reduced-motion` and keep focus outlines visible."
     ],
     "donts": [

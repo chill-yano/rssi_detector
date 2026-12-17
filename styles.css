@@ -1649,7 +1649,7 @@ body[data-state="result"] .stage-column {
 .result-sheet[data-severity="severe"] { --verdict-ink: var(--sev-severe-ink); }
 .result-sheet[data-severity="no_leaf"] { --verdict-ink: var(--sev-noleaf-ink); }
 
-/* The stamped verdict: stage colour, tall condensed capitals, stage and lot printed under it. */
+/* The stamped verdict: stage colour, tall condensed capitals on one line, stage printed under it. */
 .sheet-bar {
   align-items: flex-start;
 }
@@ -1662,16 +1662,21 @@ body[data-state="result"] .stage-column {
   border: 2px solid var(--verdict-ink);
   border-radius: var(--radius-sm);
   color: var(--verdict-ink);
+  container-type: inline-size;
 }
 
 .verdict-heading {
+  --verdict-size: 1.9rem;
   font-family: "Big Shoulders Display", var(--font-sans);
-  font-size: 1.9rem;
+  /* --chars is the label length set by app.js; ~0.5em per capital in this face. */
+  font-size: min(var(--verdict-size), calc(100cqi / (var(--chars, 12) * 0.5)));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 800;
   line-height: 1;
   letter-spacing: 0.025em;
   text-transform: uppercase;
-  text-wrap: balance;
   color: inherit;
 }
 
@@ -1687,19 +1692,6 @@ body[data-state="result"] .stage-column {
   font-variant-numeric: tabular-nums;
 }
 
-.verdict-lot {
-  flex-shrink: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.verdict-lot:empty {
-  display: none;
-}
-
 .result-sheet[data-sheet-mode="minimized"] .verdict-mark {
   margin-top: 0;
   padding: 0;
@@ -1707,7 +1699,7 @@ body[data-state="result"] .stage-column {
 }
 
 .result-sheet[data-sheet-mode="minimized"] .verdict-heading {
-  font-size: 1.25rem;
+  --verdict-size: 1.25rem;
 }
 
 .result-sheet[data-sheet-mode="minimized"] .verdict-meta {
@@ -1844,7 +1836,7 @@ body[data-state="result"] .stage-column {
   .sheet-header { padding-bottom: 6px; }
   .sheet-peek { gap: 7px; }
   .verdict-mark { padding: 5px 9px 4px; }
-  .verdict-heading { font-size: 1.75rem; }
+  .verdict-heading { --verdict-size: 1.75rem; }
   .verdict-meta { margin-top: 3px; }
   .confidence-level { padding: 5px 10px; margin-bottom: 0; }
   .sign-rows td { padding: 5px 2px; }

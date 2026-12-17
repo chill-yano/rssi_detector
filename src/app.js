@@ -95,7 +95,6 @@ const els = {
   sheetMinLabel: document.getElementById('sheet-min-label'),
   severityStagePill: document.getElementById('severity-stage-pill'),
   severityHeading: document.getElementById('severity-heading'),
-  verdictLot: document.getElementById('verdict-lot'),
   signRows: document.querySelector('#sign-rows tbody'),
   stageTrack: document.getElementById('stage-track'),
   severityDesc: document.getElementById('severity-desc'),
@@ -719,11 +718,8 @@ function renderDiagnosisPanel() {
   els.diagnosisPanel.dataset.severity = a.severity.id;
   els.severityStagePill.textContent = a.severity.badgeText;
   els.severityHeading.textContent = a.severity.label;
-  // Scan lot number, like the lot stamped on a sugar sack: month-day plus the scan's place in this session.
-  const recIdx = state.history.findIndex((rec) => rec.id === state.activeRecordId);
-  const when = recIdx >= 0 ? new Date(state.history[recIdx].timestamp) : new Date();
-  const pad = (n) => String(n).padStart(2, '0');
-  els.verdictLot.textContent = `Lot ${pad(when.getMonth() + 1)}${pad(when.getDate())}-${pad(recIdx >= 0 ? recIdx + 1 : state.history.length + 1)}`;
+  // Lets the CSS shrink long labels so the verdict always stays on one line.
+  els.severityHeading.style.setProperty('--chars', a.severity.label.length);
   els.severityDesc.textContent = a.severity.description;
   els.severityConfidence.hidden = !a.confidence;
   els.confidenceReasons.replaceChildren();
@@ -1490,7 +1486,7 @@ els.workbench.addEventListener('click', () => {
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=17').then((reg) => reg.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=18').then((reg) => reg.update()).catch(() => {});
   });
 }
 

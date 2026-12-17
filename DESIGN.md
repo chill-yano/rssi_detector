@@ -164,7 +164,7 @@ Rules:
 - The One Reversed Block Rule. Each result has exactly one reversed block: the cane-green confidence bar.
 - The Tall Face Once Rule. The tall condensed face prints the verdict heading and nothing else; a second line in it on the screen makes it a theme instead of a stamp.
 - The Print Capitals Rule. Copy is written in sentence case, with RSSI Check and Careful Check capitalised as product names.
-- The Tabular Figures Rule. Counts, percentages, lot numbers and step numbers use tabular figures and sit right-aligned where they end a row.
+- The Tabular Figures Rule. Counts, percentages and step numbers use tabular figures and sit right-aligned where they end a row.
 - The Same-Screen Visibility Rule. On a phone, a scanned leaf's photo stays on top and the result sheet opens below it on the same screen: the verdict, meter, confidence and first step are readable without scrolling, and the full steps open on request.
 - The Printed Sheet Rule. The result sheet is printed, not floating: a 1.5px ink rule and no shadow.
 - (+3 more)

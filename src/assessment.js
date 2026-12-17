@@ -64,7 +64,7 @@ export const SEVERITY_META = {
     stage: 3,
     stageTag: 'Severe RSSI',
     badgeText: 'Stage 3 · High risk',
-    label: 'High RSSI risk: act fast',
+    label: 'High RSSI risk',
     shortLabel: 'Severe RSSI',
     description:
       'Several RSSI signs were spotted together (or heavy black mold), showing an established infestation that blocks sunlight and spreads fast.',
