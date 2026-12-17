@@ -39,7 +39,7 @@ export const SEVERITY_META = {
     id: 'mild',
     stage: 1,
     stageTag: 'Early RSSI',
-    badgeText: 'Stage 1 · Early risk',
+    badgeText: 'Stage 1 · Mild',
     label: 'Early signs of RSSI',
     shortLabel: 'Early RSSI',
     description:
@@ -63,7 +63,7 @@ export const SEVERITY_META = {
     id: 'severe',
     stage: 3,
     stageTag: 'Severe RSSI',
-    badgeText: 'Stage 3 · High risk',
+    badgeText: 'Stage 3 · Severe',
     label: 'High RSSI risk',
     shortLabel: 'Severe RSSI',
     description:
