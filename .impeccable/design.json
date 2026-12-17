@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-17T13:16:12.061Z",
+  "generatedAt": "2026-12-17T13:30:49Z",
   "title": "Design System: RSSI Check",
   "extensions": {
     "colorMeta": {
@@ -338,7 +338,7 @@
     "typographyMeta": {
       "verdict": {
         "displayName": "Verdict",
-        "purpose": "The stamped stage heading only, in the stencil face; 1.75rem on phones, 1.25rem minimized."
+        "purpose": "The stamped stage heading only, in the tall condensed face; 1.75rem on phones, 1.25rem minimized."
       },
       "brand": {
         "displayName": "Brand",
@@ -492,9 +492,9 @@
       "name": "Verdict Stamp",
       "kind": "custom",
       "refersTo": "verdict-stamp",
-      "description": "The stamped stage: stencil heading in the verdict ink over the stage label and lot number.",
+      "description": "The stamped stage: tall condensed heading in the verdict ink over the stage label and lot number.",
       "html": "<div class=\"ds-stamp\" style=\"--verdict-ink:#8a3a22\"><h2 class=\"ds-stamp-heading\">Likely RSSI infection</h2><p class=\"ds-stamp-meta\"><span>Stage 2 · Active risk</span><span>Lot 1217-01</span></p></div>",
-      "css": "@font-face { font-family: 'Big Shoulders Stencil Display'; font-weight: 800; font-display: swap; src: url('assets/fonts/big-shoulders-stencil-display-800-latin.woff2') format('woff2'); } .ds-stamp { padding: 7px 10px 6px; border: 2px solid var(--verdict-ink, #24553a); border-radius: 10px; color: var(--verdict-ink, #24553a); background: var(--color-surface, #fbfcf7); max-width: 360px; } .ds-stamp-heading { margin: 0; font-family: 'Big Shoulders Stencil Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 1.9rem; font-weight: 800; line-height: 0.95; letter-spacing: 0.01em; text-transform: uppercase; text-wrap: balance; } .ds-stamp-meta { margin: 5px 0 0; display: flex; justify-content: space-between; gap: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-variant-numeric: tabular-nums; } .ds-stamp-meta span { white-space: nowrap; }"
+      "css": "@font-face { font-family: 'Big Shoulders Display'; font-weight: 800; font-display: swap; src: url('assets/fonts/big-shoulders-display-800-latin.woff2') format('woff2'); } .ds-stamp { padding: 7px 10px 6px; border: 2px solid var(--verdict-ink, #24553a); border-radius: 10px; color: var(--verdict-ink, #24553a); background: var(--color-surface, #fbfcf7); max-width: 360px; } .ds-stamp-heading { margin: 0; font-family: 'Big Shoulders Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 1.9rem; font-weight: 800; line-height: 0.95; letter-spacing: 0.01em; text-transform: uppercase; text-wrap: balance; } .ds-stamp-meta { margin: 5px 0 0; display: flex; justify-content: space-between; gap: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-variant-numeric: tabular-nums; } .ds-stamp-meta span { white-space: nowrap; }"
     },
     {
       "name": "Confidence Bar",
@@ -534,7 +534,7 @@
     "overview": "The scan result is printed like the stencil mark on a 50-kg sack of Negros raw sugar: green-black ink on woven leaf white, with one stamped verdict. The photo plate sits on top in an ink frame; the result sheet below it reads like the printed side of the sack, with the stage stencilled in its own colour, a lot number, and fixed ruled rows that count each sign. It refuses the soft-card, floating-sheet phone-app default and anything that reads as a generic template or a demo.\n\nColour is quarantined. It lives in the photo plate (the leaf and its detection marks) and in the verdict ink; everything else is ink on leaf white. Rank comes from weight, capitals and a single reversed cane-green block, not from size jumps or tints. Corners are rounded (10 to 18px) for a calmer, natural cane feel, and nothing in the sheet is glossy.\n\nThe same screen works in a sunny field and on a classroom projector: the photo, the verdict, how sure the scan is and the first step share one phone screen without scrolling.",
     "keyCharacteristics": [
       "Ink on leaf white: 1.5px green-black rules frame the top bar, the photo plate, the sheet and the sign rows.",
-      "One stamped verdict per result, in the stencil face and the stage's ink.",
+      "One stamped verdict per result, in the tall condensed face and the stage's ink.",
       "One reversed block per result: the cane-green confidence bar.",
       "Detection colour only on the photo plate and the sign glyphs.",
       "System sans for everything except the verdict heading."
@@ -551,8 +551,8 @@
         "section": "colors"
       },
       {
-        "name": "The Stencil Once Rule",
-        "body": "The stencil face prints the verdict heading and nothing else; a second stencil line on the screen makes it a theme instead of a stamp.",
+        "name": "The Tall Face Once Rule",
+        "body": "The tall condensed face prints the verdict heading and nothing else; a second line in it on the screen makes it a theme instead of a stamp.",
         "section": "typography"
       },
       {
@@ -603,7 +603,7 @@
       "Don't use em dashes in interface copy; use a colon, semicolon or a new sentence.",
       "Don't nest cards or tinted panels inside the result sheet; the verdict stamp is its only bordered figure, and everything else sits on rules.",
       "Don't draw corner brackets or rounded pill labels on detections.",
-      "Don't use the stencil face anywhere but the verdict heading, or set any other UI in a web font.",
+      "Don't use the tall condensed face anywhere but the verdict heading, or set any other UI in a web font.",
       "Don't add a second reversed block, a shadow on the result sheet, or a label line above the verdict.",
       "Don't use detection colours (#e07a5f, #e9d47c) on buttons, backgrounds or headings."
     ]

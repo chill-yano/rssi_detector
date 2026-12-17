@@ -26,7 +26,7 @@ colors:
   mark-tag-ink: "#08100b"
 typography:
   verdict:
-    fontFamily: "Big Shoulders Stencil Display, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
+    fontFamily: "Big Shoulders Display, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
     fontSize: "1.9rem"
     fontWeight: 800
     lineHeight: 0.95
@@ -154,7 +154,7 @@ components:
 <!-- impeccable:design-map -->
 Name: RSSI Check
 Colors: primary: cane-green #2f6a45; secondary: young-leaf #86a95e; tertiary: verdict-early #6b5112; neutral: leaf-ground #eef2e8; primary: cane-green-deep #24553a; tertiary: verdict-likely #8a3a22 (+16 more in the sidecar)
-Fonts: Big Shoulders Stencil Display (verdict); -apple-system (brand, title, body, button, confidence, label, stamp-meta, mark-tag)
+Fonts: Big Shoulders Display (verdict); -apple-system (brand, title, body, button, confidence, label, stamp-meta, mark-tag)
 Type sizes: verdict 1.9rem, brand 1rem, title 1.125rem, body 0.875rem, button 0.9375rem, confidence 0.8125rem, label 0.8125rem, stamp-meta 0.75rem, mark-tag 11px
 Spacing: pad-x clamp(10px, 2.4vw, 28px), topbar-h 52px, sheet-max-w 540px, inspector-w clamp(350px, 30vw, 416px), shell-max-w 1600px
 Radius: sm 10px, md 12px, lg 16px, sheet 18px, pill 999px
@@ -162,7 +162,7 @@ North Star: "The Sugar Sack Print"
 Rules:
 - The Colour Quarantine Rule. Hue lives in the photo plate and the verdict ink.
 - The One Reversed Block Rule. Each result has exactly one reversed block: the cane-green confidence bar.
-- The Stencil Once Rule. The stencil face prints the verdict heading and nothing else; a second stencil line on the screen makes it a theme instead of a stamp.
+- The Tall Face Once Rule. The tall condensed face prints the verdict heading and nothing else; a second line in it on the screen makes it a theme instead of a stamp.
 - The Print Capitals Rule. Copy is written in sentence case, with RSSI Check and Careful Check capitalised as product names.
 - The Tabular Figures Rule. Counts, percentages, lot numbers and step numbers use tabular figures and sit right-aligned where they end a row.
 - The Same-Screen Visibility Rule. On a phone, a scanned leaf's photo stays on top and the result sheet opens below it on the same screen: the verdict, meter, confidence and first step are readable without scrolling, and the full steps open on request.
@@ -173,7 +173,7 @@ Don't:
 - Don't use em dashes in interface copy; use a colon, semicolon or a new sentence.
 - Don't nest cards or tinted panels inside the result sheet; the verdict stamp is its only bordered figure, and everything else sits on rules.
 - Don't draw corner brackets or rounded pill labels on detections.
-- Don't use the stencil face anywhere but the verdict heading, or set any other UI in a web font.
+- Don't use the tall condensed face anywhere but the verdict heading, or set any other UI in a web font.
 - Don't add a second reversed block, a shadow on the result sheet, or a label line above the verdict.
 - Don't use detection colours (#e07a5f, #e9d47c) on buttons, backgrounds or headings.
 Components (15): Buttons, Chips, Photo plate, Detection marks, Result sheet (signature), Toast, Primary Button, Secondary Button, Ghost Danger Button, Chip, Verdict Stamp, Confidence Bar, Sign Rows, Detection Mark, Stage Tool Button

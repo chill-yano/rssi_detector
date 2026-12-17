@@ -26,7 +26,7 @@ colors:
   mark-tag-ink: "#08100b"
 typography:
   verdict:
-    fontFamily: "Big Shoulders Stencil Display, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
+    fontFamily: "Big Shoulders Display, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
     fontSize: "1.9rem"
     fontWeight: 800
     lineHeight: 0.95
@@ -162,7 +162,7 @@ The same screen works in a sunny field and on a classroom projector: the photo, 
 
 **Key Characteristics:**
 - Ink on leaf white: 1.5px green-black rules frame the top bar, the photo plate, the sheet and the sign rows.
-- One stamped verdict per result, in the stencil face and the stage's ink.
+- One stamped verdict per result, in the tall condensed face and the stage's ink.
 - One reversed block per result: the cane-green confidence bar.
 - Detection colour only on the photo plate and the sign glyphs.
 - System sans for everything except the verdict heading.
@@ -198,7 +198,7 @@ The dark theme keeps the same roles: ground #0e1611, surface #152119, wash #1c2b
 **The One Reversed Block Rule.** Each result has exactly one reversed block: the cane-green confidence bar. Filled cane-green buttons are controls, not reversed blocks.
 
 ## Typography
-**Display Font:** Big Shoulders Stencil Display 800 (SIL OFL), self-hosted as a latin woff2 and precached by the service worker; it appears only on the verdict heading.
+**Display Font:** Big Shoulders Display 800 (SIL OFL), self-hosted as a latin woff2 and precached by the service worker; it appears only on the verdict heading.
 **Body Font:** the system sans stack (-apple-system, Segoe UI, Roboto, Helvetica Neue, Arial) for all other UI, familiar on every grower's phone and free to load.
 
 ### Hierarchy
@@ -212,7 +212,7 @@ The dark theme keeps the same roles: ground #0e1611, surface #152119, wash #1c2b
 - **Stamp meta** (700, 0.75rem, 0.04em, capitals, tabular figures): stage label and lot number inside the stamp.
 - **Mark tag** (600, 11px): detection tags drawn on the canvas.
 
-**The Stencil Once Rule.** The stencil face prints the verdict heading and nothing else; a second stencil line on the screen makes it a theme instead of a stamp.
+**The Tall Face Once Rule.** The tall condensed face prints the verdict heading and nothing else; a second line in it on the screen makes it a theme instead of a stamp.
 
 **The Print Capitals Rule.** Copy is written in sentence case, with RSSI Check and Careful Check capitalised as product names. Capitals appear only as a CSS transform on the brand name, the verdict stamp and the confidence bar; the source text stays sentence case.
 
@@ -269,7 +269,7 @@ Plain rectangles stroked in the sign's colour (1.75px, 2.5px white when selected
 
 ### Result sheet (signature)
 Leaf white, 18px corners, 1.5px ink rule, no shadow. Header: grabber, the verdict stamp and the minimize control. Body: stage meter, confidence bar with reasons, first step, sign rows, description, then the prevention steps as ruled items.
-- **Verdict stamp:** a 2px border and text in the verdict ink, 10px corners; the stencil heading above a stamp-meta line with the stage label left and the lot number (`Lot MMDD-NN`) right. Minimized, the border and meta drop and the heading shrinks to 1.25rem.
+- **Verdict stamp:** a 2px border and text in the verdict ink, 10px corners; the tall condensed heading above a stamp-meta line with the stage label left and the lot number (`Lot MMDD-NN`) right. Minimized, the border and meta drop and the heading shrinks to 1.25rem.
 - **Stage meter:** four 9px segments drawn as a cane stalk with darker node joints; reached segments fill with the verdict ink, the current label bolds.
 - **Confidence bar:** the reversed block; level on the left, percentage on the right.
 - **Sign rows:** ruled table rows; a found sign takes the verdict ink and bold weight.
@@ -292,6 +292,6 @@ A dark pill at the top centre with light text and the toast shadow, announced po
 - **Don't** use em dashes in interface copy; use a colon, semicolon or a new sentence.
 - **Don't** nest cards or tinted panels inside the result sheet; the verdict stamp is its only bordered figure, and everything else sits on rules.
 - **Don't** draw corner brackets or rounded pill labels on detections.
-- **Don't** use the stencil face anywhere but the verdict heading, or set any other UI in a web font.
+- **Don't** use the tall condensed face anywhere but the verdict heading, or set any other UI in a web font.
 - **Don't** add a second reversed block, a shadow on the result sheet, or a label line above the verdict.
 - **Don't** use detection colours (#e07a5f, #e9d47c) on buttons, backgrounds or headings.

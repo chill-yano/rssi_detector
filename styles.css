@@ -1,10 +1,10 @@
-/* Big Shoulders Stencil Display, SIL Open Font License; used only for the verdict mark. */
+/* Big Shoulders Display, SIL Open Font License; tall condensed face used only for the verdict heading. */
 @font-face {
-  font-family: "Big Shoulders Stencil Display";
+  font-family: "Big Shoulders Display";
   font-style: normal;
   font-weight: 800;
   font-display: swap;
-  src: url("assets/fonts/big-shoulders-stencil-display-800-latin.woff2") format("woff2");
+  src: url("assets/fonts/big-shoulders-display-800-latin.woff2") format("woff2");
 }
 
 :root {
@@ -1649,7 +1649,7 @@ body[data-state="result"] .stage-column {
 .result-sheet[data-severity="severe"] { --verdict-ink: var(--sev-severe-ink); }
 .result-sheet[data-severity="no_leaf"] { --verdict-ink: var(--sev-noleaf-ink); }
 
-/* The stamped verdict: stage colour, stencil capitals, stage and lot printed under it. */
+/* The stamped verdict: stage colour, tall condensed capitals, stage and lot printed under it. */
 .sheet-bar {
   align-items: flex-start;
 }
@@ -1665,11 +1665,11 @@ body[data-state="result"] .stage-column {
 }
 
 .verdict-heading {
-  font-family: "Big Shoulders Stencil Display", var(--font-sans);
+  font-family: "Big Shoulders Display", var(--font-sans);
   font-size: 1.9rem;
   font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: 0.01em;
+  line-height: 1;
+  letter-spacing: 0.025em;
   text-transform: uppercase;
   text-wrap: balance;
   color: inherit;
