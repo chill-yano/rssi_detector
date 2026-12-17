@@ -493,7 +493,7 @@
       "kind": "custom",
       "refersTo": "verdict-stamp",
       "description": "The stamped stage: tall condensed heading in the verdict ink over the stage label, on one line.",
-      "html": "<div class=\"ds-stamp\" style=\"--verdict-ink:#8a3a22\"><h2 class=\"ds-stamp-heading\">Likely RSSI infection</h2><p class=\"ds-stamp-meta\"><span>Stage 2 · Active risk</span></p></div>",
+      "html": "<div class=\"ds-stamp\" style=\"--verdict-ink:#8a3a22\"><h2 class=\"ds-stamp-heading\">Likely RSSI infection</h2><p class=\"ds-stamp-meta\"><span>Stage 2 · Moderate</span></p></div>",
       "css": "@font-face { font-family: 'Big Shoulders Display'; font-weight: 800; font-display: swap; src: url('assets/fonts/big-shoulders-display-800-latin.woff2') format('woff2'); } .ds-stamp { padding: 7px 10px 6px; border: 2px solid var(--verdict-ink, #24553a); border-radius: 10px; color: var(--verdict-ink, #24553a); background: var(--color-surface, #fbfcf7); max-width: 360px; } .ds-stamp-heading { margin: 0; font-family: 'Big Shoulders Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 1.9rem; font-weight: 800; line-height: 0.95; letter-spacing: 0.01em; text-transform: uppercase; text-wrap: balance; } .ds-stamp-meta { margin: 5px 0 0; display: flex; justify-content: space-between; gap: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-variant-numeric: tabular-nums; } .ds-stamp-meta span { white-space: nowrap; }"
     },
     {

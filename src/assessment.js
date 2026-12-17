@@ -51,7 +51,7 @@ export const SEVERITY_META = {
     id: 'moderate',
     stage: 2,
     stageTag: 'Moderate RSSI',
-    badgeText: 'Stage 2 · Active risk',
+    badgeText: 'Stage 2 · Moderate',
     label: 'Likely RSSI infection',
     shortLabel: 'Moderate RSSI',
     description:
