@@ -1,9 +1,562 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-30T03:16:00+08:00",
-  "title": "Design System: RSSI Check",
+  "generatedAt": "2026-12-17T08:52:30.992Z",
+  "title": "Design System: RSSI Check (Mobile Plant Utility)",
+  "extensions": {
+    "colorMeta": {
+      "cane-green": {
+        "role": "primary",
+        "displayName": "Cane Green",
+        "canonical": "#116445",
+        "tonalRamp": [
+          "hsl(158 43% 15%)",
+          "hsl(158 71% 26%)",
+          "hsl(158 71% 37%)",
+          "hsl(158 71% 48%)",
+          "hsl(158 71% 59%)",
+          "hsl(158 71% 70%)",
+          "hsl(158 71% 82%)",
+          "hsl(158 43% 95%)"
+        ]
+      },
+      "cane-green-hover": {
+        "role": "primary",
+        "displayName": "Cane Green Hover",
+        "canonical": "#0b4d34",
+        "tonalRamp": [
+          "hsl(157 45% 15%)",
+          "hsl(157 75% 26%)",
+          "hsl(157 75% 37%)",
+          "hsl(157 75% 48%)",
+          "hsl(157 75% 59%)",
+          "hsl(157 75% 70%)",
+          "hsl(157 75% 82%)",
+          "hsl(157 45% 95%)"
+        ]
+      },
+      "paper-ground": {
+        "role": "neutral",
+        "displayName": "Paper Ground",
+        "canonical": "#f5f7f4",
+        "tonalRamp": [
+          "hsl(100 9% 15%)",
+          "hsl(100 16% 26%)",
+          "hsl(100 16% 37%)",
+          "hsl(100 16% 48%)",
+          "hsl(100 16% 59%)",
+          "hsl(100 16% 70%)",
+          "hsl(100 16% 82%)",
+          "hsl(100 9% 95%)"
+        ]
+      },
+      "sheet-surface": {
+        "role": "neutral",
+        "displayName": "Sheet Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "hsl(0 0% 15%)",
+          "hsl(0 0% 26%)",
+          "hsl(0 0% 37%)",
+          "hsl(0 0% 48%)",
+          "hsl(0 0% 59%)",
+          "hsl(0 0% 70%)",
+          "hsl(0 0% 82%)",
+          "hsl(0 0% 95%)"
+        ]
+      },
+      "surface-alt": {
+        "role": "neutral",
+        "displayName": "Surface Alt",
+        "canonical": "#edf2ee",
+        "tonalRamp": [
+          "hsl(132 10% 15%)",
+          "hsl(132 16% 26%)",
+          "hsl(132 16% 37%)",
+          "hsl(132 16% 48%)",
+          "hsl(132 16% 59%)",
+          "hsl(132 16% 70%)",
+          "hsl(132 16% 82%)",
+          "hsl(132 10% 95%)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#d8e2db",
+        "tonalRamp": [
+          "hsl(138 9% 15%)",
+          "hsl(138 15% 26%)",
+          "hsl(138 15% 37%)",
+          "hsl(138 15% 48%)",
+          "hsl(138 15% 59%)",
+          "hsl(138 15% 70%)",
+          "hsl(138 15% 82%)",
+          "hsl(138 9% 95%)"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "#9fb4a6",
+        "tonalRamp": [
+          "hsl(140 7% 15%)",
+          "hsl(140 12% 26%)",
+          "hsl(140 12% 37%)",
+          "hsl(140 12% 48%)",
+          "hsl(140 12% 59%)",
+          "hsl(140 12% 70%)",
+          "hsl(140 12% 82%)",
+          "hsl(140 7% 95%)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#112118",
+        "tonalRamp": [
+          "hsl(146 19% 15%)",
+          "hsl(146 32% 26%)",
+          "hsl(146 32% 37%)",
+          "hsl(146 32% 48%)",
+          "hsl(146 32% 59%)",
+          "hsl(146 32% 70%)",
+          "hsl(146 32% 82%)",
+          "hsl(146 19% 95%)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#465b4e",
+        "tonalRamp": [
+          "hsl(143 8% 15%)",
+          "hsl(143 13% 26%)",
+          "hsl(143 13% 37%)",
+          "hsl(143 13% 48%)",
+          "hsl(143 13% 59%)",
+          "hsl(143 13% 70%)",
+          "hsl(143 13% 82%)",
+          "hsl(143 8% 95%)"
+        ]
+      },
+      "stage-obsidian": {
+        "role": "neutral",
+        "displayName": "Stage Obsidian",
+        "canonical": "#08100b",
+        "tonalRamp": [
+          "hsl(143 20% 15%)",
+          "hsl(143 33% 26%)",
+          "hsl(143 33% 37%)",
+          "hsl(143 33% 48%)",
+          "hsl(143 33% 59%)",
+          "hsl(143 33% 70%)",
+          "hsl(143 33% 82%)",
+          "hsl(143 20% 95%)"
+        ]
+      },
+      "stage-ink": {
+        "role": "neutral",
+        "displayName": "Stage Ink",
+        "canonical": "#edf4ef",
+        "tonalRamp": [
+          "hsl(137 14% 15%)",
+          "hsl(137 24% 26%)",
+          "hsl(137 24% 37%)",
+          "hsl(137 24% 48%)",
+          "hsl(137 24% 59%)",
+          "hsl(137 24% 70%)",
+          "hsl(137 24% 82%)",
+          "hsl(137 14% 95%)"
+        ]
+      },
+      "stage-muted": {
+        "role": "neutral",
+        "displayName": "Stage Muted",
+        "canonical": "#a3bcb0",
+        "tonalRamp": [
+          "hsl(151 9% 15%)",
+          "hsl(151 16% 26%)",
+          "hsl(151 16% 37%)",
+          "hsl(151 16% 48%)",
+          "hsl(151 16% 59%)",
+          "hsl(151 16% 70%)",
+          "hsl(151 16% 82%)",
+          "hsl(151 9% 95%)"
+        ]
+      },
+      "stage-accent": {
+        "role": "neutral",
+        "displayName": "Stage Accent",
+        "canonical": "#34d399",
+        "tonalRamp": [
+          "hsl(158 39% 15%)",
+          "hsl(158 64% 26%)",
+          "hsl(158 64% 37%)",
+          "hsl(158 64% 48%)",
+          "hsl(158 64% 59%)",
+          "hsl(158 64% 70%)",
+          "hsl(158 64% 82%)",
+          "hsl(158 39% 95%)"
+        ]
+      },
+      "symptom-sooty-mold": {
+        "role": "tertiary",
+        "displayName": "Symptom Sooty Mold",
+        "canonical": "#f87171",
+        "tonalRamp": [
+          "hsl(0 54% 15%)",
+          "hsl(0 91% 26%)",
+          "hsl(0 91% 37%)",
+          "hsl(0 91% 48%)",
+          "hsl(0 91% 59%)",
+          "hsl(0 91% 70%)",
+          "hsl(0 91% 82%)",
+          "hsl(0 54% 95%)"
+        ]
+      },
+      "symptom-yellowing": {
+        "role": "tertiary",
+        "displayName": "Symptom Yellowing",
+        "canonical": "#fbbf24",
+        "tonalRamp": [
+          "hsl(43 58% 15%)",
+          "hsl(43 96% 26%)",
+          "hsl(43 96% 37%)",
+          "hsl(43 96% 48%)",
+          "hsl(43 96% 59%)",
+          "hsl(43 96% 70%)",
+          "hsl(43 96% 82%)",
+          "hsl(43 58% 95%)"
+        ]
+      },
+      "symptom-scale-insect": {
+        "role": "tertiary",
+        "displayName": "Symptom Scale Insect",
+        "canonical": "#a78bfa",
+        "tonalRamp": [
+          "hsl(255 55% 15%)",
+          "hsl(255 92% 26%)",
+          "hsl(255 92% 37%)",
+          "hsl(255 92% 48%)",
+          "hsl(255 92% 59%)",
+          "hsl(255 92% 70%)",
+          "hsl(255 92% 82%)",
+          "hsl(255 55% 95%)"
+        ]
+      },
+      "sev-healthy-bg": {
+        "role": "secondary",
+        "displayName": "Sev Healthy Bg",
+        "canonical": "#e4f5eb",
+        "tonalRamp": [
+          "hsl(145 28% 15%)",
+          "hsl(145 46% 26%)",
+          "hsl(145 46% 37%)",
+          "hsl(145 46% 48%)",
+          "hsl(145 46% 59%)",
+          "hsl(145 46% 70%)",
+          "hsl(145 46% 82%)",
+          "hsl(145 28% 95%)"
+        ]
+      },
+      "sev-healthy-ink": {
+        "role": "secondary",
+        "displayName": "Sev Healthy Ink",
+        "canonical": "#0b4d33",
+        "tonalRamp": [
+          "hsl(156 45% 15%)",
+          "hsl(156 75% 26%)",
+          "hsl(156 75% 37%)",
+          "hsl(156 75% 48%)",
+          "hsl(156 75% 59%)",
+          "hsl(156 75% 70%)",
+          "hsl(156 75% 82%)",
+          "hsl(156 45% 95%)"
+        ]
+      },
+      "sev-mild-bg": {
+        "role": "secondary",
+        "displayName": "Sev Mild Bg",
+        "canonical": "#fef3d6",
+        "tonalRamp": [
+          "hsl(43 57% 15%)",
+          "hsl(43 95% 26%)",
+          "hsl(43 95% 37%)",
+          "hsl(43 95% 48%)",
+          "hsl(43 95% 59%)",
+          "hsl(43 95% 70%)",
+          "hsl(43 95% 82%)",
+          "hsl(43 57% 95%)"
+        ]
+      },
+      "sev-mild-ink": {
+        "role": "secondary",
+        "displayName": "Sev Mild Ink",
+        "canonical": "#663c00",
+        "tonalRamp": [
+          "hsl(35 60% 15%)",
+          "hsl(35 100% 26%)",
+          "hsl(35 100% 37%)",
+          "hsl(35 100% 48%)",
+          "hsl(35 100% 59%)",
+          "hsl(35 100% 70%)",
+          "hsl(35 100% 82%)",
+          "hsl(35 60% 95%)"
+        ]
+      },
+      "sev-moderate-bg": {
+        "role": "secondary",
+        "displayName": "Sev Moderate Bg",
+        "canonical": "#fde8dc",
+        "tonalRamp": [
+          "hsl(22 54% 15%)",
+          "hsl(22 89% 26%)",
+          "hsl(22 89% 37%)",
+          "hsl(22 89% 48%)",
+          "hsl(22 89% 59%)",
+          "hsl(22 89% 70%)",
+          "hsl(22 89% 82%)",
+          "hsl(22 54% 95%)"
+        ]
+      },
+      "sev-moderate-ink": {
+        "role": "secondary",
+        "displayName": "Sev Moderate Ink",
+        "canonical": "#782407",
+        "tonalRamp": [
+          "hsl(15 53% 15%)",
+          "hsl(15 89% 26%)",
+          "hsl(15 89% 37%)",
+          "hsl(15 89% 48%)",
+          "hsl(15 89% 59%)",
+          "hsl(15 89% 70%)",
+          "hsl(15 89% 82%)",
+          "hsl(15 53% 95%)"
+        ]
+      },
+      "sev-severe-bg": {
+        "role": "secondary",
+        "displayName": "Sev Severe Bg",
+        "canonical": "#fce3e3",
+        "tonalRamp": [
+          "hsl(0 48% 15%)",
+          "hsl(0 81% 26%)",
+          "hsl(0 81% 37%)",
+          "hsl(0 81% 48%)",
+          "hsl(0 81% 59%)",
+          "hsl(0 81% 70%)",
+          "hsl(0 81% 82%)",
+          "hsl(0 48% 95%)"
+        ]
+      },
+      "sev-severe-ink": {
+        "role": "secondary",
+        "displayName": "Sev Severe Ink",
+        "canonical": "#7b1414",
+        "tonalRamp": [
+          "hsl(0 43% 15%)",
+          "hsl(0 72% 26%)",
+          "hsl(0 72% 37%)",
+          "hsl(0 72% 48%)",
+          "hsl(0 72% 59%)",
+          "hsl(0 72% 70%)",
+          "hsl(0 72% 82%)",
+          "hsl(0 43% 95%)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "verdict": {
+        "displayName": "Verdict",
+        "purpose": "Result headline in the sheet; 0.98rem when minimized."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Empty-stage prompt and tutorial title."
+      },
+      "brand": {
+        "displayName": "Brand",
+        "purpose": "Top bar name."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions, reasons, prevention steps."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Small buttons, log rows, toasts."
+      },
+      "chip": {
+        "displayName": "Chip",
+        "purpose": "Preset and toggle chips."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sheet",
+        "value": "0 12px 34px rgba(8,16,11,0.26), 0 2px 8px rgba(8,16,11,0.12)",
+        "purpose": "Result sheet floating over the photo."
+      },
+      {
+        "name": "drawer",
+        "value": "0 14px 32px rgba(8,20,13,0.20)",
+        "purpose": "Settings and history drawers."
+      },
+      {
+        "name": "overlay",
+        "value": "0 20px 46px rgba(6,14,10,0.28)",
+        "purpose": "Tutorial dialog."
+      },
+      {
+        "name": "toast",
+        "value": "0 8px 24px rgba(0,0,0,0.24)",
+        "purpose": "Status toast."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "All UI transitions."
+      },
+      {
+        "name": "press",
+        "value": "transform 100ms",
+        "purpose": "Button press scale to 0.985."
+      },
+      {
+        "name": "fade",
+        "value": "opacity 150ms",
+        "purpose": "Fades for overlays."
+      },
+      {
+        "name": "slide",
+        "value": "transform 180ms",
+        "purpose": "Sheet and drawer movement."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tiny",
+        "value": "380px"
+      },
+      {
+        "name": "drawer-dock",
+        "value": "640px"
+      },
+      {
+        "name": "desktop",
+        "value": "880px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action: Scan Leaf, Take Photo, Scan Another Leaf.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Scan Leaf</button>",
+      "css": ".ds-btn{font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif;min-height:50px;padding:10px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:1px solid transparent;font-size:0.9375rem;font-weight:600;cursor:pointer;transition:background-color 150ms cubic-bezier(0.22,1,0.36,1),transform 100ms cubic-bezier(0.22,1,0.36,1)}.ds-btn:active{transform:scale(0.985)}.ds-btn:focus-visible{outline:2px solid #116445;outline-offset:2px}.ds-btn-primary{background:#116445;color:#fff}.ds-btn-primary:hover{background:#0b4d34}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Alternate action: Choose Photo, Save Report.",
+      "html": "<button class=\"ds-btn2\">Choose Photo</button>",
+      "css": ".ds-btn2{font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif;min-height:50px;padding:10px 16px;border-radius:12px;border:1px solid #d8e2db;background:#fff;color:#112118;font-size:0.9375rem;font-weight:600;cursor:pointer}.ds-btn2:active{transform:scale(0.985)}.ds-btn2:hover{background:#f5f7f4}.ds-btn2:focus-visible{outline:2px solid #116445;outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Danger Button",
+      "kind": "button",
+      "refersTo": "button-sm",
+      "description": "Destructive small action: Clear All, Reset to Built-In.",
+      "html": "<button class=\"ds-danger\">Clear All</button>",
+      "css": ".ds-danger{font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif;min-height:38px;padding:7px 12px;border-radius:12px;border:1px solid #e59292;background:transparent;color:#7b1414;font-size:0.8125rem;font-weight:600;cursor:pointer}.ds-danger:hover{background:#fce3e3}.ds-danger:active{transform:scale(0.985)}.ds-danger:focus-visible{outline:2px solid #116445;outline-offset:2px}"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Preset and toggle chips; active chips turn cane green.",
+      "html": "<button class=\"ds-chip\">More Sensitive</button><button class=\"ds-chip ds-chip-on\" aria-pressed=\"true\">Balanced</button>",
+      "css": ".ds-chip{font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif;min-height:34px;padding:5px 12px;margin-right:6px;border-radius:999px;border:1px solid #d8e2db;background:#edf2ee;color:#112118;font-size:0.78rem;font-weight:600;cursor:pointer}.ds-chip:hover{border-color:#9fb4a6}.ds-chip:active{transform:scale(0.985)}.ds-chip:focus-visible{outline:2px solid #116445;outline-offset:2px}.ds-chip-on{background:#116445;border-color:#116445;color:#fff}"
+    },
+    {
+      "name": "Severity Pill",
+      "kind": "custom",
+      "refersTo": "severity-pill",
+      "description": "Stage badge tinted by severity.",
+      "html": "<span class=\"ds-pill\">Stage 0 · Clear</span><span class=\"ds-pill ds-pill-mild\">Stage 1 · Early</span><span class=\"ds-pill ds-pill-severe\">Stage 3 · High</span>",
+      "css": ".ds-pill{font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif;display:inline-flex;align-items:center;margin-right:6px;padding:3px 10px;border-radius:999px;font-size:0.76rem;font-weight:700;background:#e4f5eb;border:1px solid #8ecba8;color:#0b4d33}.ds-pill-mild{background:#fef3d6;border-color:#e5be62;color:#663c00}.ds-pill-severe{background:#fce3e3;border-color:#e59292;color:#7b1414}"
+    },
+    {
+      "name": "Result Sheet",
+      "kind": "card",
+      "refersTo": "result-sheet",
+      "description": "Signature floating result card over the photo stage.",
+      "html": "<div class=\"ds-stage\"><article class=\"ds-sheet\"><span class=\"ds-pill2\">Stage 1 · Early</span><h3 class=\"ds-verdict\">Early Signs of RSSI</h3><p class=\"ds-body\">2 yellow areas found. Medium confidence, 64%.</p><button class=\"ds-cta\">See all ways to prevent &amp; stop spread</button></article></div>",
+      "css": ".ds-stage{background:#08100b;padding:60px 10px 10px;border-radius:12px}.ds-sheet{font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif;max-width:540px;margin:0 auto;background:#fff;border:1px solid #d8e2db;border-radius:18px;padding:14px 16px;box-shadow:0 12px 34px rgba(8,16,11,0.26),0 2px 8px rgba(8,16,11,0.12);color:#112118}.ds-pill2{display:inline-block;padding:3px 10px;border-radius:999px;font-size:0.76rem;font-weight:700;background:#fef3d6;border:1px solid #e5be62;color:#663c00}.ds-verdict{margin:8px 0 4px;font-size:1.18rem;font-weight:800;letter-spacing:-0.02em;line-height:1.22}.ds-body{margin:0 0 12px;font-size:0.875rem;line-height:1.45;color:#465b4e}.ds-cta{font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif;width:100%;min-height:44px;border-radius:12px;border:1px solid #d8e2db;background:#edf2ee;color:#0c4d34;font-weight:600;cursor:pointer}.ds-cta:hover{border-color:#9fb4a6}.ds-cta:focus-visible{outline:2px solid #116445;outline-offset:2px}.ds-cta:active{transform:scale(0.985)}"
+    },
+    {
+      "name": "Stage Tool Button",
+      "kind": "button",
+      "refersTo": "stage-tool-button",
+      "description": "Overlay toggles on the dark photo stage.",
+      "html": "<div class=\"ds-dark\"><button class=\"ds-tool ds-tool-on\" aria-pressed=\"true\">Boxes</button><button class=\"ds-tool\">New Scan</button></div>",
+      "css": ".ds-dark{background:#08100b;padding:12px;border-radius:12px}.ds-tool{font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif;min-height:32px;margin-right:6px;padding:4px 10px;border-radius:999px;border:1px solid rgba(168,194,179,0.2);background:transparent;color:#a3bcb0;font-size:0.75rem;font-weight:600;cursor:pointer}.ds-tool:hover{color:#edf4ef}.ds-tool:active{transform:scale(0.985)}.ds-tool:focus-visible{outline:2px solid #34d399;outline-offset:2px}.ds-tool-on{color:#edf4ef;border-color:rgba(52,211,153,0.55);background:rgba(52,211,153,0.16)}"
+    },
+    {
+      "name": "Toast",
+      "kind": "custom",
+      "description": "Polite status message at the top centre.",
+      "html": "<p class=\"ds-toast\" role=\"status\">Saved text report.</p>",
+      "css": ".ds-toast{font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif;display:inline-block;margin:0;padding:9px 16px;border-radius:999px;background:#112118;color:#edf4ef;font-size:0.8125rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.24)}"
+    }
+  ],
   "narrative": {
     "northStar": "Human-Crafted Mobile Plant Utility",
-    "overview": "Single-screen 100dvh mobile leaf scanner pairing a bounded photo viewfinder with an immediate pop-up result sheet and beginner-friendly RSSI prevention steps."
+    "overview": "Designed as a straightforward, human-crafted mobile camera utility (`max-width: 480px` single-screen viewport on `<860px`, clean 2-column split at `>=860px`) without AI-template clichés (no glowing engine badges, no multi-box telemetry bento grids, no decorative gradient blobs).\n\nThe photo is the subject. It sits on a near-black stage, and everything a grower needs to decide sits in one white sheet below it: the stage, how sure the scan is, and what to do next. Chrome stays quiet so the leaf and its marks carry the screen.",
+    "keyCharacteristics": [
+      "Dark photo stage, light paper interface; the two never blend.",
+      "One green (cane green) for every primary action and active state.",
+      "Four severity tints that read as a calm traffic light, never as alarms.",
+      "System fonts only, so the app loads instantly in the field and offline."
+    ],
+    "rules": [
+      {
+        "name": "The Marks-Only Rule",
+        "body": "Symptom hues appear only on detection marks and their chips, never on buttons, backgrounds or headings.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Green Rule",
+        "body": "Cane green is the only action color. A second accent means something is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Weight-Carries-Rank Rule",
+        "body": "Sizes stay close (14–19px) for a compact phone sheet; rank comes from weight (400 → 600 → 700 → 800), not from big size jumps.",
+        "section": "typography"
+      },
+      {
+        "name": "The Float-Only-Over-Photo Rule",
+        "body": "A shadow means \"this sits above the leaf photo\". Inline cards and rows stay flat.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep the verdict, confidence and first action visible without scrolling on a phone.",
+      "**Do** pair every symptom color with its marker shape (circle, diamond, square).",
+      "**Do** use cane green (#116445) for the single most important action on a screen.",
+      "**Do** respect `prefers-reduced-motion` and keep focus outlines visible."
+    ],
+    "donts": [
+      "**Don't** add glowing engine badges, bento telemetry grids or gradient blobs.",
+      "**Don't** use symptom hues (#f87171, #fbbf24, #a78bfa) outside detection marks and their chips.",
+      "**Don't** load web fonts; the app must work offline in the field.",
+      "**Don't** call a clean scan \"healthy\" with certainty; say no signs were found and how sure the scan is."
+    ]
   }
 }
