@@ -110,6 +110,8 @@ Mold area is measured against the area of the leaf in front, not the whole photo
 
 ### 6.1 Object detection on the test set (150 images)
 
+Recorded after training (Ultralytics, PyTorch weights). A re-run on 2026-12-17 (Ultralytics 8.4.220) gave mAP@0.5 0.511 and mAP@0.5:0.95 0.333 overall, precision 0.438, recall 0.528, F1 0.479; per class (P / R / F1 / mAP@0.5): sooty mold 0.510 / 0.560 / 0.533 / 0.551, yellowing 0.642 / 0.923 / 0.757 / 0.919, scale insect 0.162 / 0.100 / 0.124 / 0.064. The paper uses the re-run.
+
 | Class | mAP@0.5 |
 |---|---|
 | Sooty mold | 0.567 |
@@ -129,7 +131,7 @@ On the validation set (350 images) at the best epoch: precision 0.540, recall 0.
 | False alarms on clean leaves and objects | 10.3% | 14.1% |
 | TP / FP / TN / FN | 62 / 8 / 70 / 10 | 62 / 11 / 67 / 10 (derived†) |
 
-\*The full app pipeline adds the leaf check, the foreground filter, the per-class cutoffs and box fusion. It is what a user experiences.
+\*Both columns use the same per-class cutoffs. "Model alone" is the PyTorch weights plus those cutoffs (training script). The full app pipeline is the browser code run on the ONNX export (`test/eval_pipeline.mjs`): it adds the leaf check, the foreground filter and box fusion. It is what a user experiences.
 
 †Not logged directly; derived from the reported metrics. The test set has 72 positive and 78 negative photos (from the model-alone counts). Recall 0.861 gives TP 62 and FN 10; accuracy 0.860 gives 129 correct, so TN 67 and FP 11. These reproduce precision 0.849, F1 0.855 and the 14.1% false-alarm rate.
 
@@ -146,7 +148,7 @@ On the validation set (350 images) at the best epoch: precision 0.540, recall 0.
 ### 6.3 How to interpret these numbers
 - **Scale insects:** the box score is very low (mAP 0.068) because the insects are tiny and box overlap with them is hard to get right. The app still finds scale insects in 69% of test photos that have them, and that photo-level result is what matters for a farmer.
 - **Yellowing:** this is the easiest class, but yellowing alone is weak evidence of RSSI, so the confidence is reduced when it is the only sign.
-- **Model alone vs. full app:** the full app is slightly lower than the model alone. The leaf check rejects some real sugarcane photos and adds some false alarms.
+- **Model alone vs. full app:** the full app has 3 more false alarms (11 vs 8) and the same recall. The leaf check can only turn a photo negative, so it cannot cause false alarms; the extra ones come from the other differences (ONNX preprocessing, foreground filter, box fusion). Per-photo results for the pipeline were not logged, so the exact cause is not known.
 - **Test set size:** the test set is small (13 yellowing images), so all figures are preliminary.
 
 ## 7. Known limitations
