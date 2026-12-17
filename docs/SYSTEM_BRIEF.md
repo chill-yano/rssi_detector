@@ -103,7 +103,7 @@ Mold area is measured against the area of the leaf in front, not the whole photo
 | Everyday objects (non-leaf negatives) | 128 | Ultralytics COCO128 | COCO annotations CC BY 4.0; images under the Flickr terms of use |
 
 - **Splitting:** photos of the same leaf that appear in two source projects are kept in the same split, so no test leaf was seen in training.
-- **Extra training-only images:** synthetic RSSI composites and web-sourced RSSI photos were added to the **training split only**. Their exact counts for v7 were not recorded.
+- **Extra training-only images:** 800 synthetic RSSI composites and 152 web-sourced RSSI photos were added to the **training split only** (2,952 training images in total). These counts were recovered from the folders afterwards: neither folder changed after v7 training started (2026-12-17 01:10). The `sc_extra` and `mold_closeups` folders now listed in `data_train_extra.yaml` were created after v7 finished and were used only by v8 and v9.
 - **Not used for v7:** three more Roboflow sugarcane sets (`fyp-fksbh`, `new-workspace-j6c7e`, `visibility`) were only used in later experiments (v8, v9). Those models failed their checks and were not shipped.
 
 ## 6. Results (preliminary, v7)
