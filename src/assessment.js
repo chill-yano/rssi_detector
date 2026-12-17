@@ -3,21 +3,21 @@ export const SEVERITY_META = {
     id: 'no_leaf',
     stage: null,
     stageTag: 'No Leaf',
-    badgeText: 'No Leaf Detected',
-    label: 'Please Scan a Sugarcane Leaf',
-    shortLabel: 'No Leaf',
+    badgeText: 'No leaf detected',
+    label: 'Please scan a sugarcane leaf',
+    shortLabel: 'No leaf',
     description:
       'We could not spot a sugarcane leaf in this photo. Fill most of the frame with a single green or yellowing sugarcane leaf blade in clear daylight (15–20 cm away).',
-    lowLightBadgeText: 'Too Dark',
-    lowLightLabel: 'Move Into Brighter Light',
+    lowLightBadgeText: 'Too dark',
+    lowLightLabel: 'Move into brighter light',
     lowLightDescription:
       'This photo is too dark to see a sugarcane leaf clearly. Move into brighter daylight or turn on the camera flashlight and frame one leaf blade.',
-    stalkBadgeText: 'No Live Leaf',
-    stalkLabel: 'Scan a Live Leaf Blade Instead',
+    stalkBadgeText: 'No live leaf',
+    stalkLabel: 'Scan a live leaf blade instead',
     stalkDescription:
       'This photo mostly shows cut sugarcane stalks or dry straw. To check for RSSI disease, frame one live green or yellowing leaf blade up close (15–20 cm).',
-    closerBadgeText: 'Too Far Away',
-    closerLabel: 'Move Closer to One Leaf',
+    closerBadgeText: 'Too far away',
+    closerLabel: 'Move closer to one leaf',
     closerDescription:
       'This photo shows many leaves from far away, where shadows between leaves can hide real symptoms. Hold 15–20 cm from one leaf blade so it fills the screen.',
     firstStep: '',
@@ -27,7 +27,7 @@ export const SEVERITY_META = {
     stage: 0,
     stageTag: 'Healthy',
     badgeText: 'Stage 0 · Clear',
-    label: 'No RSSI Signs Found',
+    label: 'No RSSI signs found',
     shortLabel: 'Healthy',
     // A photo can miss insects under the leaf or in shade, so never promise the leaf is healthy.
     description:
@@ -39,8 +39,8 @@ export const SEVERITY_META = {
     id: 'mild',
     stage: 1,
     stageTag: 'Early RSSI',
-    badgeText: 'Stage 1 · Early Risk',
-    label: 'Early Signs of RSSI',
+    badgeText: 'Stage 1 · Early risk',
+    label: 'Early signs of RSSI',
     shortLabel: 'Early RSSI',
     description:
       'An early RSSI sign was spotted: a few scale insects or leaf yellowing, before black sooty mold has grown.',
@@ -51,8 +51,8 @@ export const SEVERITY_META = {
     id: 'moderate',
     stage: 2,
     stageTag: 'Moderate RSSI',
-    badgeText: 'Stage 2 · Active Risk',
-    label: 'Likely RSSI Infection',
+    badgeText: 'Stage 2 · Active risk',
+    label: 'Likely RSSI infection',
     shortLabel: 'Moderate RSSI',
     description:
       'Clear RSSI signs were spotted: a growing scale insect colony or black sooty mold, which grows on the sticky waste feeding insects leave.',
@@ -63,8 +63,8 @@ export const SEVERITY_META = {
     id: 'severe',
     stage: 3,
     stageTag: 'Severe RSSI',
-    badgeText: 'Stage 3 · High Risk',
-    label: 'High RSSI Risk — Act Fast',
+    badgeText: 'Stage 3 · High risk',
+    label: 'High RSSI risk: act fast',
     shortLabel: 'Severe RSSI',
     description:
       'Several RSSI signs were spotted together (or heavy black mold), showing an established infestation that blocks sunlight and spreads fast.',
@@ -76,19 +76,19 @@ export const SEVERITY_META = {
 const ACTIONS_BY_SEVERITY = {
   healthy: [
     {
-      category: 'Check Regularly',
+      category: 'Check regularly',
       tone: 'prevention',
       instruction:
         'Look under lower sugarcane leaves every 1–2 weeks, especially along the main center vein where young insects hide.',
     },
     {
-      category: 'Keep Edges Clear',
+      category: 'Keep edges clear',
       tone: 'sanitation',
       instruction:
         'Trim tall weeds and wild grass around the plot edges so wind cannot carry scale insects onto your crop.',
     },
     {
-      category: 'Balanced Fertilizer',
+      category: 'Balanced fertilizer',
       tone: 'prevention',
       instruction:
         'Avoid using too much nitrogen fertilizer, which makes leaf sap softer and attracts sap-sucking insects.',
@@ -96,19 +96,19 @@ const ACTIONS_BY_SEVERITY = {
   ],
   mild: [
     {
-      category: 'Check Underneath',
+      category: 'Check underneath',
       tone: 'immediate',
       instruction:
         'Flip yellowing leaves over and look closely along the center vein for tiny flat insects or white cottony egg sacs.',
     },
     {
-      category: 'Remove Early Leaves',
+      category: 'Remove early leaves',
       tone: 'sanitation',
       instruction:
-        'Trim and bag yellow infested lower leaves now—do not drop them in the row where insects can crawl onto healthy stalks.',
+        'Trim and bag yellow infested lower leaves now. Do not drop them in the row where insects can crawl onto healthy stalks.',
     },
     {
-      category: 'Protect Helpful Bugs',
+      category: 'Protect helpful bugs',
       tone: 'prevention',
       instruction:
         'Avoid harsh general pesticides that kill ladybugs and natural wasps that eat scale insects.',
@@ -116,51 +116,51 @@ const ACTIONS_BY_SEVERITY = {
   ],
   moderate: [
     {
-      category: 'Treat Leaf Undersides',
+      category: 'Treat leaf undersides',
       tone: 'immediate',
       instruction:
         'Spray agricultural mineral oil, mild potassium soap, or an approved scale spray directly onto the underside of leaves.',
     },
     {
-      category: 'Clear Blackened Leaves',
+      category: 'Clear blackened leaves',
       tone: 'sanitation',
       instruction:
         'Strip heavily blackened lower leaves and carry them out of the field to let sunlight and air reach the stalks.',
     },
     {
-      category: 'Clean Tools & Gear',
+      category: 'Clean tools & gear',
       tone: 'sanitation',
       instruction:
         'Wipe cutting knives and brush off clothes before walking from affected rows into clean sugarcane plots.',
     },
     {
-      category: 'Check Nearby Rows',
+      category: 'Check nearby rows',
       tone: 'prevention',
       instruction:
-        'Inspect plants downwind for sticky leaves or ants—ants often gather where RSSI insects are feeding.',
+        'Inspect plants downwind for sticky leaves or ants; ants often gather where RSSI insects are feeding.',
     },
   ],
   severe: [
     {
-      category: 'Urgent Treatment',
+      category: 'Urgent treatment',
       tone: 'immediate',
       instruction:
         'Apply targeted RSSI treatment recommended by the Sugar Regulatory Administration (SRA) or local farm technicians.',
     },
     {
-      category: 'Bag & Dispose Trash',
+      category: 'Bag & dispose trash',
       tone: 'immediate',
       instruction:
         'Remove and safely destroy heavily blackened, dying leaves outside the farm perimeter to stop windborne spread.',
     },
     {
-      category: 'Isolate Infected Area',
+      category: 'Isolate infected area',
       tone: 'sanitation',
       instruction:
         'Do not carry uncleaned leaves, tools, or equipment from this section into healthy sugarcane fields.',
     },
     {
-      category: 'Use Clean Seed Stalks',
+      category: 'Use clean seed stalks',
       tone: 'prevention',
       instruction:
         'Never cut new planting stalks (cane points) from this infected plot; only replant with clean, treated cuttings.',
@@ -169,9 +169,9 @@ const ACTIONS_BY_SEVERITY = {
 };
 
 const SYMPTOMS = {
-  sooty_mold: { id: 'sooty_mold', label: 'Black Sooty Mold', shortLabel: 'Black Mold', stageHint: 'Active RSSI sign' },
-  yellowing: { id: 'yellowing', label: 'Leaf Yellowing', shortLabel: 'Yellowing', stageHint: 'Early RSSI sign' },
-  rssi_scale: { id: 'rssi_scale', label: 'Scale Insects / Wax Sacs', shortLabel: 'Scale Insects', stageHint: 'Direct RSSI sign' },
+  sooty_mold: { id: 'sooty_mold', label: 'Black sooty mold', shortLabel: 'Black mold', stageHint: 'Active RSSI sign' },
+  yellowing: { id: 'yellowing', label: 'Leaf yellowing', shortLabel: 'Yellowing', stageHint: 'Early RSSI sign' },
+  rssi_scale: { id: 'rssi_scale', label: 'Scale insects / wax sacs', shortLabel: 'Scale insects', stageHint: 'Direct RSSI sign' },
 };
 const CLASS_ORDER = ['sooty_mold', 'yellowing', 'rssi_scale'];
 
@@ -398,14 +398,14 @@ export function evaluateAssessment(
     evidence.push(top(byClass.rssi_scale));
     reasons.push(
       `${plural(scaleCount, 'scale insect spot')} found (strongest match ${pct(top(byClass.rssi_scale))})` +
-        (scalePts === 2 ? ` — ${HEAVY_SCALE_COUNT} or more means a growing colony.` : ' — a direct sign of RSSI.'),
+        (scalePts === 2 ? `: ${HEAVY_SCALE_COUNT} or more means a growing colony.` : ': a direct sign of RSSI.'),
     );
   }
   if (sootyMoldCount > 0) {
     evidence.push(top(byClass.sooty_mold));
     reasons.push(
       `Black sooty mold covers about ${sootyMoldAreaPct}% of the leaf (strongest match ${pct(top(byClass.sooty_mold))})` +
-        (moldPts === 3 ? ` — over ${HEAVY_MOLD_PCT}% blocks sunlight and means heavy feeding.` : ' — it grows on sticky waste left by feeding insects.'),
+        (moldPts === 3 ? `: over ${HEAVY_MOLD_PCT}% blocks sunlight and means heavy feeding.` : '. It grows on sticky waste left by feeding insects.'),
     );
   }
   if (yellowingCount > 0) {
@@ -462,7 +462,7 @@ export function formatTextReport({
 }) {
   const lines = [
     '================================================',
-    `RSSI Sugarcane Leaf Report — ${title}`,
+    `RSSI sugarcane leaf report: ${title}`,
     `Date: ${timestamp.replace('T', ' ').slice(0, 19)}`,
     `Scanner: ${engineName}`,
   ];

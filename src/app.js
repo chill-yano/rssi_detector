@@ -128,8 +128,8 @@ function syncEngineStatusUi(status) {
   els.onnxMeta.textContent = status.metaText;
   els.btnClearOnnx.hidden = !status.hasCustomOnnx;
   els.btnLoadOnnxLabel.textContent = status.hasCustomOnnx
-    ? 'Replace Custom .onnx'
-    : 'Use Custom .onnx File';
+    ? 'Replace custom .onnx'
+    : 'Use a custom .onnx file';
 }
 
 const detector = createRssiDetector({ onStatusChange: syncEngineStatusUi });
@@ -169,9 +169,9 @@ function releaseCanvas(c) {
 
 // Each sign has its own color and marker shape, so they stay distinct without color vision.
 const SYMPTOM_STYLE = {
-  sooty_mold: { color: '#f87171', fill: 'rgba(248, 113, 113, 0.13)', active: '#b91c1c', shape: 'circle' },
-  yellowing: { color: '#fbbf24', fill: 'rgba(251, 191, 36, 0.11)', active: '#b45309', shape: 'diamond' },
-  rssi_scale: { color: '#a78bfa', fill: 'rgba(167, 139, 250, 0.14)', active: '#6d28d9', shape: 'square' },
+  sooty_mold: { color: '#f87171', fill: 'rgba(248, 113, 113, 0.13)', shape: 'circle' },
+  yellowing: { color: '#fbbf24', fill: 'rgba(251, 191, 36, 0.11)', shape: 'diamond' },
+  rssi_scale: { color: '#a78bfa', fill: 'rgba(167, 139, 250, 0.14)', shape: 'square' },
 };
 
 function symptomStyle(det) {
@@ -210,10 +210,10 @@ function setSheetMode(mode, { resetScroll = false } = {}) {
   els.btnExpandSteps.setAttribute('aria-expanded', String(isExp));
   els.expandStepsLabel.textContent = isExp
     ? 'Hide prevention steps'
-    : 'See all ways to prevent & stop spread';
+    : 'See all ways to prevent and stop spread';
 
   els.btnSheetMinimize.setAttribute('aria-expanded', String(!isMin));
-  els.sheetMinLabel.textContent = isMin ? 'Show Result' : 'Minimize';
+  els.sheetMinLabel.textContent = isMin ? 'Show result' : 'Minimize';
   els.btnSheetMinimize.setAttribute(
     'aria-label',
     isMin ? 'Show scan result panel' : 'Minimize scan result panel',
@@ -553,35 +553,20 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
         ? 'rgba(237, 244, 239, 0.16)'
         : style.fill;
       ctx.beginPath();
-      ctx.roundRect(x, y, w, h, 6);
+      ctx.rect(x, y, w, h);
       ctx.fill();
 
       ctx.setLineDash(!isSel && style.shape === 'diamond' ? [5, 4] : []);
       ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = isSel ? 2.2 : 1.3;
+      ctx.lineWidth = isSel ? 2.5 : 1.75;
       ctx.stroke();
       ctx.setLineDash([]);
 
-      const cLen = Math.min(13, Math.min(w, h) * 0.34);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(x, y + cLen); ctx.lineTo(x, y); ctx.lineTo(x + cLen, y);
-      ctx.moveTo(x + w - cLen, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + cLen);
-      ctx.moveTo(x, y + h - cLen); ctx.lineTo(x, y + h); ctx.lineTo(x + cLen, y + h);
-      ctx.moveTo(x + w - cLen, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - cLen);
-
-      ctx.strokeStyle = 'rgba(8, 16, 11, 0.72)';
-      ctx.lineWidth = isSel ? 4.8 : 3.8;
-      ctx.stroke();
-
-      ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = isSel ? 3.2 : 2.5;
-      ctx.stroke();
       ctx.restore();
     }
   }
 
-  // Draw collision-culled badge pills (selected pill placed first so it never gets culled)
+  // Draw collision-culled label tags (selected tag placed first so it never gets culled)
   const labelOrder = [...visibleIndices].sort((a, b) => {
     if (a === state.selectedIndex) return -1;
     if (b === state.selectedIndex) return 1;
@@ -604,15 +589,15 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
 
     const sym = det.symptom;
     const text = `${sym.shortLabel} ${Math.round(det.confidence * 100)}%`;
-    ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     const tw = ctx.measureText(text).width;
-    const padH = 7;
+    const padH = 5;
     const glyphSpace = 10;
     const badgeW = tw + padH * 2 + glyphSpace;
-    const badgeH = 19;
+    const badgeH = 17;
     const bx = Math.min(Math.max(2, x), Math.max(2, cssW - badgeW - 2));
-    const topY = y - badgeH - 4 >= 2 ? y - badgeH - 4 : Math.min(cssH - badgeH - 2, y + h + 4);
-    const botY = Math.min(cssH - badgeH - 2, Math.max(2, y + h + 4));
+    const topY = y - badgeH >= 2 ? y - badgeH : Math.min(cssH - badgeH - 2, y + h);
+    const botY = Math.min(cssH - badgeH - 2, Math.max(2, y + h));
 
     let chosenRect = { x: bx, y: topY, w: badgeW, h: badgeH };
     if (!isSel) {
@@ -627,18 +612,13 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
     }
     placedBadges.push(chosenRect);
 
-    ctx.fillStyle = isSel ? '#edf4ef' : 'rgba(8, 16, 11, 0.90)';
-    ctx.strokeStyle = isSel ? '#ffffff' : classColor;
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.roundRect(chosenRect.x, chosenRect.y, badgeW, badgeH, 999);
-    ctx.fill();
-    ctx.stroke();
+    ctx.fillStyle = isSel ? '#ffffff' : classColor;
+    ctx.fillRect(chosenRect.x, chosenRect.y, badgeW, badgeH);
 
-    const markerColor = isSel ? style.active : classColor;
+    const markerColor = '#08100b';
     drawBadgeMarker(ctx, chosenRect.x + padH + 2.5, chosenRect.y + badgeH * 0.5, style.shape, markerColor);
 
-    ctx.fillStyle = isSel ? '#08100b' : '#edf4ef';
+    ctx.fillStyle = '#08100b';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, chosenRect.x + padH + glyphSpace, chosenRect.y + badgeH * 0.5 + 0.5);
   }
@@ -647,12 +627,12 @@ function paintSpecimenCanvas({ detectionsOnly = true } = {}) {
 function renderLesionControls() {
   const detections = state.result?.detections || [];
   const isNoLeaf = state.assessment?.isLeaf === false;
-  els.sourceTag.textContent = state.sourceLabel || 'Leaf Photo';
+  els.sourceTag.textContent = state.sourceLabel || 'Leaf photo';
   els.toggleBoxes.hidden = isNoLeaf;
   els.toggleLabels.hidden = isNoLeaf;
   els.leafCanvas.setAttribute(
     'aria-label',
-    isNoLeaf ? 'Photo rejected — no sugarcane leaf detected' : 'Scanned sugarcane leaf',
+    isNoLeaf ? 'Photo rejected: no sugarcane leaf detected' : 'Scanned sugarcane leaf',
   );
 
   if (isNoLeaf || detections.length === 0) {
@@ -822,7 +802,7 @@ function renderScoutingLog() {
 
     const title = document.createElement('span');
     title.className = 'log-item-title';
-    title.textContent = `${rec.assessment.severity.shortLabel} — ${rec.sourceLabel}`;
+    title.textContent = `${rec.assessment.severity.shortLabel} · ${rec.sourceLabel}`;
 
     main.append(dot, title);
 
@@ -1484,7 +1464,7 @@ els.workbench.addEventListener('click', () => {
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=14').then((reg) => reg.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=15').then((reg) => reg.update()).catch(() => {});
   });
 }
 

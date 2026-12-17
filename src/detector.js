@@ -1128,7 +1128,7 @@ export function createRssiDetector({ onStatusChange } = {}) {
         mode: 'onnx',
         isFallback: false,
         hasCustomOnnx: Boolean(customModelMeta),
-        modelName: customModelMeta ? `Custom Model (${customModelMeta.name})` : 'On-Device AI Ready',
+        modelName: customModelMeta ? `Custom Model (${customModelMeta.name})` : 'Built-in model ready',
         metaText: customModelMeta
           ? `Using custom model: ${customModelMeta.name}`
           : `Built-in YOLOv8n leaf model active (${mb}works offline)`,

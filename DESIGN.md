@@ -86,7 +86,7 @@ components:
     backgroundColor: "{colors.surface-alt}"
     textColor: "{colors.ink}"
     typography: "{typography.chip}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.sm}"
     padding: "5px 12px"
     height: "34px"
   chip-active:
@@ -103,7 +103,7 @@ components:
     width: "540px"
   stage-tool-button:
     textColor: "{colors.stage-muted}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.sm}"
     padding: "4px 10px"
     height: "32px"
 ---

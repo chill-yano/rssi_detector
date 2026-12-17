@@ -86,7 +86,7 @@ components:
     backgroundColor: "{colors.surface-alt}"
     textColor: "{colors.ink}"
     typography: "{typography.chip}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.sm}"
     padding: "5px 12px"
     height: "34px"
   chip-active:
@@ -103,7 +103,7 @@ components:
     width: "540px"
   stage-tool-button:
     textColor: "{colors.stage-muted}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.sm}"
     padding: "4px 10px"
     height: "32px"
 ---
@@ -183,7 +183,7 @@ Mostly flat with hairline borders; shadows are kept for things that float over t
 **The Float-Only-Over-Photo Rule.** A shadow means "this sits above the leaf photo". Inline cards and rows stay flat.
 
 ## Shapes
-Gently rounded: 8px for small fields, 12px for buttons and rows, 18px for the result sheet and drawers, full pills for chips, tags and toasts. Borders are always 1px.
+Gently rounded: 8px for chips, small controls and stage tools, 12px for buttons and rows, 18px for the result sheet and drawers. Full pills only for the severity pill, count badge and toast. Borders are always 1px.
 
 ## Components
 ### Buttons
@@ -195,7 +195,7 @@ Big, plain, thumb-sized.
 - **States:** press scales to 0.985 (100ms); focus shows a 2px cane-green outline at 2px offset.
 
 ### Chips
-Pill toggles for presets and options: surface-alt fill, hairline border, 34px tall. Active chips flip to cane green with white text. Toggle chips use `aria-pressed`.
+Toggles for presets and options: 8px corners, surface-alt fill, hairline border, 34px tall. Active chips flip to cane green with white text. Toggle chips use `aria-pressed`.
 
 ### Severity pill
 A small pill (3px 10px, 700 weight) tinted with the stage's severity background, border and ink: "Stage 0 · Clear" through "Stage 3".
@@ -204,7 +204,7 @@ A small pill (3px 10px, 700 weight) tinted with the stage's severity background,
 A floating white card pinned above the bottom safe area (max 540px wide, 18px radius, sheet shadow). It has three modes (minimized, peek and expanded) controlled by the grabber and the minimize button.
 
 ### Stage tools
-Transparent pill buttons on the dark stage (stage border, stage-muted text, 32px tall) for Boxes, Labels and New Scan.
+Transparent 8px-corner buttons on the dark stage (stage border, stage-muted text, 32px tall) for Boxes, Labels and New Scan.
 
 ### Toast
 A dark ink pill at the top centre with light text and the toast shadow. It is announced politely to screen readers.
@@ -217,6 +217,10 @@ A dark ink pill at the top centre with light text and the toast shadow. It is an
 - **Do** respect `prefers-reduced-motion` and keep focus outlines visible.
 
 ### Don't:
+- **Don't** use Title Case for labels, buttons or headings; write in sentence case, and keep product names (RSSI Check, Careful Check) capitalised.
+- **Don't** use em dashes in interface copy; use a colon, semicolon or a new sentence.
+- **Don't** nest a bordered box inside the result sheet, or wrap step headings in tinted tag pills.
+- **Don't** draw corner brackets or rounded pill labels on detections; use a plain box with a square tag in the sign's colour.
 - **Don't** add glowing engine badges, bento telemetry grids or gradient blobs.
 - **Don't** use symptom hues (#f87171, #fbbf24, #a78bfa) outside detection marks and their chips.
 - **Don't** load web fonts; the app must work offline in the field.

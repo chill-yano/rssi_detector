@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-17T08:52:30.992Z",
+  "generatedAt": "2026-12-17T12:43:05.274Z",
   "title": "Design System: RSSI Check (Mobile Plant Utility)",
   "extensions": {
     "colorMeta": {
@@ -481,7 +481,7 @@
       "refersTo": "chip",
       "description": "Preset and toggle chips; active chips turn cane green.",
       "html": "<button class=\"ds-chip\">More Sensitive</button><button class=\"ds-chip ds-chip-on\" aria-pressed=\"true\">Balanced</button>",
-      "css": ".ds-chip{font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif;min-height:34px;padding:5px 12px;margin-right:6px;border-radius:999px;border:1px solid #d8e2db;background:#edf2ee;color:#112118;font-size:0.78rem;font-weight:600;cursor:pointer}.ds-chip:hover{border-color:#9fb4a6}.ds-chip:active{transform:scale(0.985)}.ds-chip:focus-visible{outline:2px solid #116445;outline-offset:2px}.ds-chip-on{background:#116445;border-color:#116445;color:#fff}"
+      "css": ".ds-chip{font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif;min-height:34px;padding:5px 12px;margin-right:6px;border-radius:8px;border:1px solid #d8e2db;background:#edf2ee;color:#112118;font-size:0.78rem;font-weight:600;cursor:pointer}.ds-chip:hover{border-color:#9fb4a6}.ds-chip:active{transform:scale(0.985)}.ds-chip:focus-visible{outline:2px solid #116445;outline-offset:2px}.ds-chip-on{background:#116445;border-color:#116445;color:#fff}"
     },
     {
       "name": "Severity Pill",
@@ -505,7 +505,7 @@
       "refersTo": "stage-tool-button",
       "description": "Overlay toggles on the dark photo stage.",
       "html": "<div class=\"ds-dark\"><button class=\"ds-tool ds-tool-on\" aria-pressed=\"true\">Boxes</button><button class=\"ds-tool\">New Scan</button></div>",
-      "css": ".ds-dark{background:#08100b;padding:12px;border-radius:12px}.ds-tool{font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif;min-height:32px;margin-right:6px;padding:4px 10px;border-radius:999px;border:1px solid rgba(168,194,179,0.2);background:transparent;color:#a3bcb0;font-size:0.75rem;font-weight:600;cursor:pointer}.ds-tool:hover{color:#edf4ef}.ds-tool:active{transform:scale(0.985)}.ds-tool:focus-visible{outline:2px solid #34d399;outline-offset:2px}.ds-tool-on{color:#edf4ef;border-color:rgba(52,211,153,0.55);background:rgba(52,211,153,0.16)}"
+      "css": ".ds-dark{background:#08100b;padding:12px;border-radius:12px}.ds-tool{font-family:-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif;min-height:32px;margin-right:6px;padding:4px 10px;border-radius:8px;border:1px solid rgba(168,194,179,0.2);background:transparent;color:#a3bcb0;font-size:0.75rem;font-weight:600;cursor:pointer}.ds-tool:hover{color:#edf4ef}.ds-tool:active{transform:scale(0.985)}.ds-tool:focus-visible{outline:2px solid #34d399;outline-offset:2px}.ds-tool-on{color:#edf4ef;border-color:rgba(52,211,153,0.55);background:rgba(52,211,153,0.16)}"
     },
     {
       "name": "Toast",
@@ -553,6 +553,10 @@
       "**Do** respect `prefers-reduced-motion` and keep focus outlines visible."
     ],
     "donts": [
+      "**Don't** use Title Case for labels, buttons or headings; write in sentence case, and keep product names (RSSI Check, Careful Check) capitalised.",
+      "**Don't** use em dashes in interface copy; use a colon, semicolon or a new sentence.",
+      "**Don't** nest a bordered box inside the result sheet, or wrap step headings in tinted tag pills.",
+      "**Don't** draw corner brackets or rounded pill labels on detections; use a plain box with a square tag in the sign's colour.",
       "**Don't** add glowing engine badges, bento telemetry grids or gradient blobs.",
       "**Don't** use symptom hues (#f87171, #fbbf24, #a78bfa) outside detection marks and their chips.",
       "**Don't** load web fonts; the app must work offline in the field.",

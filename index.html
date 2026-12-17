@@ -10,15 +10,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="RSSI Check">
 
-  <title>RSSI Check — Sugarcane Leaf Scanner</title>
+  <title>RSSI Check · Sugarcane leaf scanner</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://unpkg.com" crossorigin>
   <script defer src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.js" crossorigin="anonymous"></script>
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
   <link rel="alternate icon" type="image/png" href="favicon.png?v=3">
   <link rel="apple-touch-icon" href="icons/Icon-192.png?v=3">
-  <link rel="manifest" href="manifest.json?v=14">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="manifest" href="manifest.json?v=15">
+  <link rel="stylesheet" href="styles.css?v=15">
   <script>
     (function () {
       try {
@@ -81,12 +81,12 @@
   <section class="UtilitySheet" id="calibration-drawer" aria-label="Scanner settings" hidden>
     <div class="utility-sheet-inner">
       <div class="utility-sheet-head">
-        <h2 class="utility-sheet-title">Scanner Settings</h2>
+        <h2 class="utility-sheet-title">Scanner settings</h2>
         <button type="button" class="text-close-btn" id="btn-close-settings">Done</button>
       </div>
 
       <div class="preset-row" role="group" aria-label="Sensitivity presets">
-        <button type="button" class="chip-btn" data-conf="0.18" data-iou="0.55">More Sensitive</button>
+        <button type="button" class="chip-btn" data-conf="0.18" data-iou="0.55">More sensitive</button>
         <button type="button" class="chip-btn is-active" data-conf="0.25" data-iou="0.45">Balanced</button>
         <button type="button" class="chip-btn" data-conf="0.50" data-iou="0.35">Strict</button>
       </div>
@@ -117,9 +117,9 @@
           <p class="engine-meta" id="onnx-meta">Loading built-in leaf detection model…</p>
           <div class="onnx-bar">
             <button type="button" class="btn btn-secondary btn-sm" id="btn-load-onnx">
-              <span id="btn-load-onnx-label">Use Custom .onnx File</span>
+              <span id="btn-load-onnx-label">Use a custom .onnx file</span>
             </button>
-            <button type="button" class="btn btn-ghost-danger btn-sm" id="btn-clear-onnx" hidden>Reset to Built-In</button>
+            <button type="button" class="btn btn-ghost-danger btn-sm" id="btn-clear-onnx" hidden>Reset to built-in</button>
             <input id="onnx-input" type="file" accept=".onnx,application/octet-stream" hidden>
           </div>
           <div class="tunnel-group">
@@ -139,7 +139,7 @@
     <div class="utility-sheet-inner">
       <div class="utility-sheet-head">
         <div>
-          <h2 class="utility-sheet-title">Recent Scans</h2>
+          <h2 class="utility-sheet-title">Recent scans</h2>
           <p class="utility-sub" id="log-incidence">No scans yet</p>
         </div>
         <button type="button" class="text-close-btn" id="btn-close-history">Done</button>
@@ -147,7 +147,7 @@
       <ul class="log-list" id="log-list"></ul>
       <div class="log-actions" id="log-actions" hidden>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-download-csv">Export CSV</button>
-        <button type="button" class="btn btn-ghost-danger btn-sm" id="btn-clear-log">Clear All</button>
+        <button type="button" class="btn btn-ghost-danger btn-sm" id="btn-clear-log">Clear all</button>
       </div>
     </div>
   </section>
@@ -164,9 +164,9 @@
               <path d="M31 62c4-5 11-11 19-16"/>
             </svg>
           </div>
-          <h2 class="stage-empty-title">Check a Sugarcane Leaf</h2>
+          <h2 class="stage-empty-title">Check a sugarcane leaf</h2>
           <p class="stage-empty-copy">
-            Hold your camera 15–20 cm from the leaf in daylight, or choose a clear photo to scan for RSSI leaf symptoms — yellowing and black sooty mold.
+            Hold your camera 15–20 cm from the leaf in daylight, or choose a clear photo to scan for RSSI leaf symptoms: yellowing and black sooty mold.
           </p>
         </div>
 
@@ -185,7 +185,7 @@
           </div>
           <div class="camera-live-bar">
             <button type="button" class="btn btn-stage-ghost" id="btn-camera-cancel">Cancel</button>
-            <button type="button" class="btn btn-primary camera-shutter-btn" id="btn-shutter">Take Photo</button>
+            <button type="button" class="btn btn-primary camera-shutter-btn" id="btn-shutter">Take photo</button>
             <button type="button" class="btn-stage-icon" id="btn-camera-torch" aria-pressed="false" aria-label="Flashlight" hidden>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
@@ -207,7 +207,7 @@
             <div class="stage-tools">
               <button type="button" class="stage-tool-btn is-active" id="toggle-boxes" aria-pressed="true">Boxes</button>
               <button type="button" class="stage-tool-btn is-active" id="toggle-labels" aria-pressed="true">Labels</button>
-              <button type="button" class="stage-tool-btn stage-new-btn" id="btn-clear">New Scan</button>
+              <button type="button" class="stage-tool-btn stage-new-btn" id="btn-clear">New scan</button>
             </div>
           </div>
 
@@ -233,7 +233,7 @@
             <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/>
             <circle cx="12" cy="13" r="3"/>
           </svg>
-          <span>Scan Leaf</span>
+          <span>Scan leaf</span>
         </button>
 
         <button type="button" class="btn btn-secondary" id="btn-upload">
@@ -242,7 +242,7 @@
             <circle cx="8.5" cy="8.5" r="1.5"/>
             <polyline points="21 15 16 10 5 21"/>
           </svg>
-          <span>Choose Photo</span>
+          <span>Choose photo</span>
         </button>
 
         <input id="camera-input" type="file" accept="image/*" capture="environment" hidden>
@@ -276,7 +276,7 @@
         </button>
       </div>
 
-      <h2 class="verdict-heading" id="severity-heading">No RSSI Signs Found</h2>
+      <h2 class="verdict-heading" id="severity-heading">No RSSI signs found</h2>
     </div>
 
     <div class="sheet-body" id="sheet-body">
@@ -312,7 +312,7 @@
         </p>
 
         <button type="button" class="btn-expand-steps" id="btn-expand-steps" aria-expanded="false" aria-controls="sheet-more">
-          <span id="expand-steps-label">See all ways to prevent &amp; stop spread</span>
+          <span id="expand-steps-label">See all ways to prevent and stop spread</span>
           <svg class="expand-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="6 9 12 15 18 9"/>
           </svg>
@@ -325,7 +325,7 @@
               <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/>
               <circle cx="12" cy="13" r="3"/>
             </svg>
-            <span>Scan a Leaf</span>
+            <span>Scan a leaf</span>
           </button>
           <button type="button" class="btn btn-secondary btn-retry" id="btn-retry-upload">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -333,14 +333,14 @@
               <circle cx="8.5" cy="8.5" r="1.5"/>
               <polyline points="21 15 16 10 5 21"/>
             </svg>
-            <span>Choose Photo</span>
+            <span>Choose photo</span>
           </button>
         </div>
       </div>
 
       <div class="sheet-more" id="sheet-more" hidden>
         <div class="prevention-section">
-          <h3 class="section-heading">How to Prevent &amp; Stop Spread</h3>
+          <h3 class="section-heading">How to prevent and stop spread</h3>
           <ul class="protocol-list" id="protocol-list"></ul>
         </div>
 
@@ -350,8 +350,8 @@
         </div>
 
         <div class="export-bar">
-          <button type="button" class="btn btn-primary" id="btn-new-scan">Scan Another Leaf</button>
-          <button type="button" class="btn btn-secondary" id="btn-download-txt">Save Report</button>
+          <button type="button" class="btn btn-primary" id="btn-new-scan">Scan another leaf</button>
+          <button type="button" class="btn btn-secondary" id="btn-download-txt">Save report</button>
           <button type="button" class="btn btn-secondary" id="btn-share" hidden>Share</button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-download-json">JSON</button>
         </div>
@@ -363,7 +363,7 @@
   <div class="tutorial-overlay" id="tutorial-modal" role="dialog" aria-modal="true" aria-labelledby="tutorial-title" hidden>
     <div class="tutorial-card">
       <div class="tutorial-head">
-        <h2 class="tutorial-title" id="tutorial-title">How to Start a Scan</h2>
+        <h2 class="tutorial-title" id="tutorial-title">How to start a scan</h2>
         <button type="button" class="icon-btn" id="btn-tutorial-close" aria-label="Close guide">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -378,7 +378,7 @@
           <span class="step-num" aria-hidden="true">1</span>
           <div>
             <strong>Take or upload a leaf photo</strong>
-            <p>Tap <b>Scan Leaf</b> to use your camera, or <b>Choose Photo</b> (you can also drag or paste an image onto the screen).</p>
+            <p>Tap <b>Scan leaf</b> to use your camera, or <b>Choose photo</b> (you can also drag or paste an image onto the screen).</p>
           </div>
         </li>
         <li class="tutorial-step">
@@ -403,8 +403,8 @@
           <span>Don’t show at startup</span>
         </label>
         <div class="tutorial-actions">
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-tutorial-gotit">Got It</button>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-tutorial-scan">Scan Leaf</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-tutorial-gotit">Got it</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-tutorial-scan">Scan leaf</button>
         </div>
       </div>
     </div>
@@ -412,6 +412,6 @@
 
   <p class="status-toast" id="status-toast" role="status" aria-live="polite" hidden></p>
 
-  <script type="module" src="src/app.js?v=14"></script>
+  <script type="module" src="src/app.js?v=15"></script>
 </body>
 </html>

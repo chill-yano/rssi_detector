@@ -36,7 +36,7 @@ test('evaluateAssessment maps leaf sickness into plain-English RSSI stages', () 
   );
   assert.equal(yellowOnly.severity.id, 'mild');
   assert.equal(yellowOnly.stageIndex, 1);
-  assert.match(yellowOnly.severity.label, /Early Signs of RSSI/);
+  assert.match(yellowOnly.severity.label, /Early Signs of RSSI/i);
 
   const sootyOnly = evaluateAssessment(
     [{ box: { left: 150, top: 120, width: 45, height: 60 }, label: 'sooty_mold', confidence: 0.89, classIndex: 0 }],
@@ -45,7 +45,7 @@ test('evaluateAssessment maps leaf sickness into plain-English RSSI stages', () 
   );
   assert.equal(sootyOnly.severity.id, 'moderate');
   assert.equal(sootyOnly.stageIndex, 2);
-  assert.match(sootyOnly.severity.label, /Likely RSSI Infection/);
+  assert.match(sootyOnly.severity.label, /Likely RSSI Infection/i);
 
   const coDetected = evaluateAssessment(
     [
@@ -57,7 +57,7 @@ test('evaluateAssessment maps leaf sickness into plain-English RSSI stages', () 
   );
   assert.equal(coDetected.severity.id, 'severe');
   assert.equal(coDetected.stageIndex, 3);
-  assert.match(coDetected.severity.label, /High RSSI Risk/);
+  assert.match(coDetected.severity.label, /High RSSI Risk/i);
 });
 
 test('computeExactUnionArea avoids double-counting overlapping bounding boxes', () => {
@@ -162,7 +162,7 @@ test('Report and CSV formatters output beginner-friendly prevention steps and es
     assessment,
     inferenceTimeMs: 36,
   });
-  assert.match(txt, /Early Signs of RSSI/);
+  assert.match(txt, /Early Signs of RSSI/i);
   assert.match(txt, /HOW TO PREVENT & STOP SPREAD/);
   assert.match(txt, /Row 4, East/);
 
@@ -218,7 +218,7 @@ test('Non-leaf OOD gate rejects dark RGB laptop/grey keycaps with No-Leaf prompt
   assert.equal(noLeafAssessment.isLeaf, false);
   assert.equal(noLeafAssessment.severity.id, 'no_leaf');
   assert.equal(noLeafAssessment.stageIndex, -1);
-  assert.match(noLeafAssessment.severity.label, /Please Scan a Sugarcane Leaf/);
+  assert.match(noLeafAssessment.severity.label, /Please Scan a Sugarcane Leaf/i);
 
   // 2. Pitch-dark / covered camera lens -> too_dark guidance
   const darkBuf = new Uint8ClampedArray(640 * 640 * 4);
@@ -284,7 +284,7 @@ test('Canopy shadows, tan scale shells, and harvested dry stalks/straw never tri
     leafReason: stalkCheck.reason,
   });
   assert.equal(stalkAssessment.severity.id, 'no_leaf');
-  assert.match(stalkAssessment.severity.label, /Scan a Live Leaf Blade Instead/);
+  assert.match(stalkAssessment.severity.label, /Scan a Live Leaf Blade Instead/i);
 
   // 5. Strict 2-class RSSI leaf sickness preservation: outdoor pale chlorotic yellowing & marginal black sooty mold
   const paleYellow = classifyFoliarPixel(165, 171, 125);
