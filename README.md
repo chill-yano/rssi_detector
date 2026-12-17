@@ -9,6 +9,7 @@ A mobile-first web scanner that checks sugarcane leaves for **scale insects and 
 - **Severity With Confidence (`src/assessment.js`):** Scale count, sooty-mold cover (as % of the leaf) and yellowing add up to a stage, shown with a High/Medium/Low confidence and plain reasons for it.
 - **2,500-Image Training Pipeline (`colab/train_rssi_yolov8n.py`):** Human-labeled Roboflow boxes for `sooty_mold`, `yellowing` and `rssi_scale`, plus other-disease, healthy-leaf (Kaggle) and everyday-object (COCO128) negatives. Split 2,000 train / 350 fine-tune / 150 test, grouped by source photo so no near-copy crosses splits. Per-class confidence cutoffs are tuned on the fine-tune split and embedded in the ONNX file. Test results: `assets/models/eval.json`; end-to-end app check: `node test/eval_pipeline.mjs <model.onnx> <split dir>`.
   Run: `ROBOFLOW_API_KEY=... python colab/train_rssi_yolov8n.py --data ../datasets` (add `--batch 8 --workers 2` on an 8 GB Mac).
+- **RSSI Field-Look Fine-Tune:** No public dataset shows Negros-style RSSI, so the shipped model adds 800 copy-paste images (`colab/make_synthetic_rssi.py`) and 19 hand-labeled web field photos (local only). Trade-off measured on the 150 test photos: catches real RSSI close-ups the base model missed, at the cost of more false alarms on other leaf diseases (see `assets/models/eval.json` and `assets/models/README.txt`).
 
 ## Running Locally
 

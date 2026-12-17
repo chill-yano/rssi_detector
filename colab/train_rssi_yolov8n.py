@@ -223,23 +223,38 @@ def main():
     ap.add_argument('--workers', type=int, default=4)
     ap.add_argument('--device', default='mps' if __import__('torch').backends.mps.is_available() else 0)
     ap.add_argument('--build-only', action='store_true')
+    ap.add_argument('--reuse-split', action='store_true', help='keep the existing rssi_2500 split (no download/rebuild)')
+    ap.add_argument('--init', default='yolov8n.pt', help='starting weights, e.g. the last best.pt to fine-tune')
+    ap.add_argument('--extra-train', type=Path, nargs='+', help='extra train-only images/labels, e.g. make_synthetic_rssi.py output')
+    ap.add_argument('--name', default='rssi_v5_2500')
+    ap.add_argument('--lr0', type=float, default=0.001)
+    ap.add_argument('--use-last', action='store_true', help='export the final epoch, not the best-on-val one (val lacks RSSI close-ups)')
     args = ap.parse_args()
 
-    download(args.data / 'raw')
-    data_yaml = build(args.data)
+    if args.reuse_split:
+        data_yaml = args.data / 'rssi_2500/data.yaml'
+    else:
+        download(args.data / 'raw')
+        data_yaml = build(args.data)
     if args.build_only:
         return
+    train_yaml = data_yaml
+    if args.extra_train:
+        cfg = yaml.safe_load(data_yaml.read_text())
+        cfg['train'] = [cfg['train']] + [str((d / 'images').resolve()) for d in args.extra_train]
+        train_yaml = data_yaml.with_name('data_train_extra.yaml')
+        train_yaml.write_text(yaml.safe_dump(cfg, sort_keys=False))
 
     from ultralytics import YOLO
     runs = args.data.resolve() / 'runs'  # absolute: Ultralytics nests a relative project under its own runs/ dir
-    # Start from COCO weights: the earlier RSSI weights learned from color-threshold guesses, not real labels.
-    YOLO('yolov8n.pt').train(
-        data=str(data_yaml), epochs=args.epochs, patience=args.patience, imgsz=640, batch=args.batch, device=args.device,
-        optimizer='AdamW', lr0=0.001, cos_lr=True, close_mosaic=10,
+    # Default: COCO weights (the pre-v5 RSSI weights learned from color-threshold guesses, not real labels).
+    YOLO(args.init).train(
+        data=str(train_yaml), epochs=args.epochs, patience=args.patience, imgsz=640, batch=args.batch, device=args.device,
+        optimizer='AdamW', lr0=args.lr0, cos_lr=True, close_mosaic=10,
         degrees=15, flipud=0.5, fliplr=0.5, hsv_h=0.01, hsv_s=0.5, hsv_v=0.4, scale=0.5,
-        project=str(runs), name='rssi_v5_2500', exist_ok=True, plots=True, workers=args.workers,
+        project=str(runs), name=args.name, exist_ok=True, plots=True, workers=args.workers,
     )
-    best = YOLO(str(runs / 'rssi_v5_2500/weights/best.pt'))
+    best = YOLO(str(runs / args.name / 'weights' / ('last.pt' if args.use_last else 'best.pt')))
     val = best.val(data=str(data_yaml), split='val', imgsz=640, conf=0.001, plots=False)
     px = np.linspace(0, 1, val.box.f1_curve.shape[1])
     conf = {NAMES[c]: round(float(px[int(np.argmax(val.box.f1_curve[i]))]), 3) for i, c in enumerate(val.box.ap_class_index)}

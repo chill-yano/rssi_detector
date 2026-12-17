@@ -13,11 +13,11 @@ const ORT_CDN_BASES = [
   'https://unpkg.com/onnxruntime-web@1.20.1/dist/',
   'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.20.1/',
 ];
-const BUNDLED_ONNX_URL = './assets/models/rssi_yolov8n.onnx?v=6';
+const BUNDLED_ONNX_URL = './assets/models/rssi_yolov8n.onnx?v=7';
 const IDB_NAME = 'rssi_yolov8n_store_v1';
 const IDB_STORE = 'onnx_models';
 const IDB_CUSTOM_KEY = 'active_yolov8n_onnx';
-const IDB_BUNDLED_KEY = 'bundled_yolov8n_onnx_v6';
+const IDB_BUNDLED_KEY = 'bundled_yolov8n_onnx_v7';
 
 const sharedNchwBuffer = new Float32Array(3 * PLANE_SIZE);
 

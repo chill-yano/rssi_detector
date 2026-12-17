@@ -26,11 +26,12 @@ export const SEVERITY_META = {
     id: 'healthy',
     stage: 0,
     stageTag: 'Healthy',
-    badgeText: 'No RSSI Signs',
-    label: 'Healthy Sugarcane Leaf',
+    badgeText: 'Stage 0 · Clear',
+    label: 'No RSSI Signs Found',
     shortLabel: 'Healthy',
+    // A photo can miss insects under the leaf or in shade, so never promise the leaf is healthy.
     description:
-      'No RSSI signs were spotted on this leaf: no scale insects, no black sooty mold and no yellowing.',
+      'This scan found no scale insects, black sooty mold or yellowing on the leaf in front.',
     firstStep:
       'Keep checking the underside of lower leaves every 1–2 weeks so you catch any pests early.',
   },
