@@ -94,8 +94,9 @@ const els = {
   btnSheetMinimize: document.getElementById('btn-sheet-minimize'),
   sheetMinLabel: document.getElementById('sheet-min-label'),
   severityStagePill: document.getElementById('severity-stage-pill'),
-  spotSummary: document.getElementById('spot-summary'),
   severityHeading: document.getElementById('severity-heading'),
+  verdictLot: document.getElementById('verdict-lot'),
+  signRows: document.querySelector('#sign-rows tbody'),
   stageTrack: document.getElementById('stage-track'),
   severityDesc: document.getElementById('severity-desc'),
   severityConfidence: document.getElementById('severity-confidence'),
@@ -169,9 +170,9 @@ function releaseCanvas(c) {
 
 // Each sign has its own color and marker shape, so they stay distinct without color vision.
 const SYMPTOM_STYLE = {
-  sooty_mold: { color: '#f87171', fill: 'rgba(248, 113, 113, 0.13)', shape: 'circle' },
-  yellowing: { color: '#fbbf24', fill: 'rgba(251, 191, 36, 0.11)', shape: 'diamond' },
-  rssi_scale: { color: '#a78bfa', fill: 'rgba(167, 139, 250, 0.14)', shape: 'square' },
+  sooty_mold: { color: '#e07a5f', fill: 'rgba(224, 122, 95, 0.14)', shape: 'circle' },
+  yellowing: { color: '#e9d47c', fill: 'rgba(233, 212, 124, 0.12)', shape: 'diamond' },
+  rssi_scale: { color: '#eef2e8', fill: 'rgba(238, 242, 232, 0.14)', shape: 'square' },
 };
 
 function symptomStyle(det) {
@@ -715,14 +716,22 @@ function renderDiagnosisPanel() {
   els.noLeafActions.hidden = !isNoLeaf;
   els.btnSheetToggle.hidden = isNoLeaf;
 
-  els.severityStagePill.dataset.severity = a.severity.id;
+  els.diagnosisPanel.dataset.severity = a.severity.id;
   els.severityStagePill.textContent = a.severity.badgeText;
-  els.spotSummary.textContent = a.spotSummary;
   els.severityHeading.textContent = a.severity.label;
+  // Scan lot number, like the lot stamped on a sugar sack: month-day plus the scan's place in this session.
+  const recIdx = state.history.findIndex((rec) => rec.id === state.activeRecordId);
+  const when = recIdx >= 0 ? new Date(state.history[recIdx].timestamp) : new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  els.verdictLot.textContent = `Lot ${pad(when.getMonth() + 1)}${pad(when.getDate())}-${pad(recIdx >= 0 ? recIdx + 1 : state.history.length + 1)}`;
   els.severityDesc.textContent = a.severity.description;
   els.severityConfidence.hidden = !a.confidence;
+  els.confidenceReasons.replaceChildren();
   if (a.confidence) {
-    els.confidenceLevel.textContent = `${a.confidence.level} confidence · ${Math.round(a.confidence.value * 100)}%`;
+    els.confidenceLevel.replaceChildren(
+      Object.assign(document.createElement('span'), { textContent: `${a.confidence.level} confidence` }),
+      Object.assign(document.createElement('span'), { textContent: `${Math.round(a.confidence.value * 100)}%` }),
+    );
     els.confidenceReasons.replaceChildren(
       ...a.confidence.reasons.map((r) => Object.assign(document.createElement('li'), { textContent: r })),
     );
@@ -735,6 +744,23 @@ function renderDiagnosisPanel() {
   }
 
   els.firstStepText.textContent = a.severity.firstStep;
+
+  els.signRows.replaceChildren(
+    ...[
+      ['sooty_mold', 'Black sooty mold', a.sootyMoldCount, a.sootyMoldAreaPct],
+      ['yellowing', 'Leaf yellowing', a.yellowingCount, a.yellowingAreaPct],
+      ['rssi_scale', 'Scale insects', a.scaleCount ?? 0, null],
+    ].map(([id, name, count, area]) => {
+      const tr = document.createElement('tr');
+      tr.className = count > 0 ? 'is-found' : '';
+      const label = document.createElement('td');
+      label.append(Object.assign(document.createElement('span'), { className: `chip-glyph chip-glyph-${id}`, ariaHidden: 'true' }), name);
+      const value = document.createElement('td');
+      value.textContent = count > 0 && area != null ? `${count} · ${area}% of leaf` : String(count);
+      tr.append(label, value);
+      return tr;
+    }),
+  );
 
   const activeStage = a.stageIndex ?? a.severity.stage ?? 0;
   els.stageTrack.dataset.severity = a.severity.id;
@@ -1464,7 +1490,7 @@ els.workbench.addEventListener('click', () => {
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=15').then((reg) => reg.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=16').then((reg) => reg.update()).catch(() => {});
   });
 }
 

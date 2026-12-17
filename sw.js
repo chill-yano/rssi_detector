@@ -1,17 +1,18 @@
-const SHELL_CACHE = 'rssi-shell-v15';
+const SHELL_CACHE = 'rssi-shell-v16';
 const HEAVY_CACHE = 'rssi-heavy-v7';
 
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=15',
-  './manifest.json?v=15',
+  './styles.css?v=16',
+  './manifest.json?v=16',
   './favicon.svg?v=3',
   './favicon.png?v=3',
-  './src/app.js?v=15',
+  './src/app.js?v=16',
   './src/detector.js',
   './src/assessment.js',
   './assets/models/labels.txt',
+  './assets/fonts/big-shoulders-stencil-display-800-latin.woff2',
 ];
 
 self.addEventListener('install', (event) => {

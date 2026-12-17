@@ -1,46 +1,44 @@
 ---
 name: RSSI Check
-description: Human-crafted mobile-first sugarcane leaf scanner with a same-screen pop-up result sheet and beginner-friendly prevention guidance.
+description: A sugarcane leaf scanner whose result is printed like the stencil mark on a raw-sugar sack, ink on leaf white with one stamped verdict.
 colors:
-  cane-green: "#116445"
-  cane-green-hover: "#0b4d34"
-  paper-ground: "#f5f7f4"
-  sheet-surface: "#ffffff"
-  surface-alt: "#edf2ee"
-  hairline: "#d8e2db"
-  hairline-strong: "#9fb4a6"
-  ink: "#112118"
-  ink-muted: "#465b4e"
-  stage-obsidian: "#08100b"
-  stage-ink: "#edf4ef"
-  stage-muted: "#a3bcb0"
-  stage-accent: "#34d399"
-  symptom-sooty-mold: "#f87171"
-  symptom-yellowing: "#fbbf24"
-  symptom-scale-insect: "#a78bfa"
-  sev-healthy-bg: "#e4f5eb"
-  sev-healthy-ink: "#0b4d33"
-  sev-mild-bg: "#fef3d6"
-  sev-mild-ink: "#663c00"
-  sev-moderate-bg: "#fde8dc"
-  sev-moderate-ink: "#782407"
-  sev-severe-bg: "#fce3e3"
-  sev-severe-ink: "#7b1414"
+  cane-green: "#2f6a45"
+  cane-green-deep: "#24553a"
+  leaf-ground: "#eef2e8"
+  leaf-white: "#fbfcf7"
+  leaf-wash: "#e5ebdd"
+  hairline: "#cad5c3"
+  hairline-strong: "#93a68c"
+  ink-rule: "#22352a"
+  ink: "#1d2a21"
+  ink-muted: "#4b5c4f"
+  young-leaf: "#86a95e"
+  plate-black: "#0e1811"
+  plate-ink: "#edf4ef"
+  plate-muted: "#a3bcb0"
+  verdict-early: "#6b5112"
+  verdict-likely: "#8a3a22"
+  verdict-high: "#8e2a22"
+  verdict-no-leaf: "#1e3529"
+  mark-mold: "#e07a5f"
+  mark-yellowing: "#e9d47c"
+  mark-scale: "#eef2e8"
+  mark-tag-ink: "#08100b"
 typography:
   verdict:
-    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
-    fontSize: "1.18rem"
+    fontFamily: "Big Shoulders Stencil Display, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
+    fontSize: "1.9rem"
     fontWeight: 800
-    lineHeight: 1.22
-    letterSpacing: "-0.02em"
-  title:
-    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
-    fontSize: "1.125rem"
-    fontWeight: 700
-    letterSpacing: "-0.015em"
+    lineHeight: 0.95
+    letterSpacing: "0.01em"
   brand:
     fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
     fontSize: "1rem"
+    fontWeight: 800
+    letterSpacing: "0.04em"
+  title:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
+    fontSize: "1.125rem"
     fontWeight: 700
     letterSpacing: "-0.015em"
   body:
@@ -48,180 +46,252 @@ typography:
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.45
+  button:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 600
+  confidence:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 700
+    letterSpacing: "0.03em"
+    fontFeature: "tnum"
   label:
     fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 600
-  chip:
+  stamp-meta:
     fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif"
-    fontSize: "0.78rem"
+    fontSize: "0.75rem"
+    fontWeight: 700
+    letterSpacing: "0.04em"
+    fontFeature: "tnum"
+  mark-tag:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "11px"
     fontWeight: 600
 rounded:
-  sm: "8px"
+  sm: "10px"
   md: "12px"
-  lg: "18px"
+  lg: "16px"
+  sheet: "18px"
   pill: "999px"
 spacing:
   pad-x: "clamp(10px, 2.4vw, 28px)"
   topbar-h: "52px"
+  sheet-max-w: "540px"
+  inspector-w: "clamp(350px, 30vw, 416px)"
+  shell-max-w: "1600px"
 components:
   button-primary:
     backgroundColor: "{colors.cane-green}"
-    textColor: "{colors.sheet-surface}"
-    typography: "{typography.label}"
+    textColor: "#ffffff"
+    typography: "{typography.button}"
     rounded: "{rounded.md}"
     padding: "10px 16px"
     height: "50px"
   button-secondary:
-    backgroundColor: "{colors.sheet-surface}"
+    backgroundColor: "{colors.leaf-white}"
     textColor: "{colors.ink}"
+    typography: "{typography.button}"
     rounded: "{rounded.md}"
     padding: "10px 16px"
     height: "50px"
   button-sm:
+    typography: "{typography.label}"
     rounded: "{rounded.md}"
     padding: "7px 12px"
     height: "38px"
+  button-ghost-danger:
+    backgroundColor: "transparent"
+    textColor: "{colors.verdict-high}"
+    rounded: "{rounded.md}"
   chip:
-    backgroundColor: "{colors.surface-alt}"
+    backgroundColor: "{colors.leaf-wash}"
     textColor: "{colors.ink}"
-    typography: "{typography.chip}"
     rounded: "{rounded.sm}"
     padding: "5px 12px"
     height: "34px"
   chip-active:
     backgroundColor: "{colors.cane-green}"
-    textColor: "{colors.sheet-surface}"
-  severity-pill:
-    backgroundColor: "{colors.sev-healthy-bg}"
-    textColor: "{colors.sev-healthy-ink}"
-    rounded: "{rounded.pill}"
-    padding: "3px 10px"
+    textColor: "#ffffff"
   result-sheet:
-    backgroundColor: "{colors.sheet-surface}"
-    rounded: "{rounded.lg}"
-    width: "540px"
+    backgroundColor: "{colors.leaf-white}"
+    rounded: "{rounded.sheet}"
+    width: "{spacing.sheet-max-w}"
+  verdict-stamp:
+    textColor: "{colors.cane-green-deep}"
+    typography: "{typography.verdict}"
+    rounded: "{rounded.sm}"
+    padding: "7px 10px 6px"
+  confidence-bar:
+    backgroundColor: "{colors.cane-green}"
+    textColor: "#ffffff"
+    typography: "{typography.confidence}"
+    rounded: "8px"
+    padding: "6px 10px"
+  sign-row:
+    textColor: "{colors.ink-muted}"
+    typography: "{typography.body}"
+    padding: "7px 2px"
+  detection-tag:
+    backgroundColor: "{colors.mark-mold}"
+    textColor: "{colors.mark-tag-ink}"
+    typography: "{typography.mark-tag}"
+    rounded: "0px"
+    padding: "0 5px"
+    height: "17px"
   stage-tool-button:
-    textColor: "{colors.stage-muted}"
+    backgroundColor: "transparent"
+    textColor: "{colors.plate-muted}"
     rounded: "{rounded.sm}"
     padding: "4px 10px"
     height: "32px"
 ---
 
-# Design System: RSSI Check (Mobile Plant Utility)
+# Design System: RSSI Check
 
 ## Overview
-**Creative North Star: "Human-Crafted Mobile Plant Utility"**
+**Creative North Star: "The Sugar Sack Print"**
 
-Designed as a straightforward, human-crafted mobile camera utility (`max-width: 480px` single-screen viewport on `<860px`, clean 2-column split at `>=860px`) without AI-template clichés (no glowing engine badges, no multi-box telemetry bento grids, no decorative gradient blobs).
+The scan result is printed like the stencil mark on a 50-kg sack of Negros raw sugar: green-black ink on woven leaf white, with one stamped verdict. The photo plate sits on top in an ink frame; the result sheet below it reads like the printed side of the sack, with the stage stencilled in its own colour, a lot number, and fixed ruled rows that count each sign. It refuses the soft-card, floating-sheet phone-app default and anything that reads as a generic template or a demo.
 
-The photo is the subject. It sits on a near-black stage, and everything a grower needs to decide sits in one white sheet below it: the stage, how sure the scan is, and what to do next. Chrome stays quiet so the leaf and its marks carry the screen.
+Colour is quarantined. It lives in the photo plate (the leaf and its detection marks) and in the verdict ink; everything else is ink on leaf white. Rank comes from weight, capitals and a single reversed cane-green block, not from size jumps or tints. Corners are rounded (10 to 18px) for a calmer, natural cane feel, and nothing in the sheet is glossy.
+
+The same screen works in a sunny field and on a classroom projector: the photo, the verdict, how sure the scan is and the first step share one phone screen without scrolling.
 
 **Key Characteristics:**
-- Dark photo stage, light paper interface; the two never blend.
-- One green (cane green) for every primary action and active state.
-- Four severity tints that read as a calm traffic light, never as alarms.
-- System fonts only, so the app loads instantly in the field and offline.
-
-## Core Mobile UX Rules
-1. **Same-Screen Visibility Rule (`100dvh` Split):** When a leaf is scanned on mobile (`body[data-state="result"]`), the photo stage constrains to `42dvh` (`object-fit: contain`) while `.result-sheet` pops up immediately into the lower half of the **same screen**, showing the severity verdict, 4-step bar, plain-English summary, top action, and `"See all ways to prevent & stop spread"` button with zero initial page scroll.
-2. **Expandable Prevention Sheet:** Tapping `"See all ways to prevent & stop spread"` or dragging the sheet handle smoothly expands `.sheet-more` upward while tucking the photo preview to `22dvh`.
-3. **Plain-Language First:** Every label, badge, and checklist item uses everyday language understandable to non-experts.
-4. **Symptom Marks:** Each RSSI sign keeps its own color and marker shape on the photo and in the chips (sooty mold: red circle; yellowing: amber diamond, dashed box; scale insects: violet square) so the three stay distinct without color vision.
-5. **Say How Sure:** Every leaf result shows a confidence level (High / Medium / Low with a percentage) and the plain-language reasons behind the stage, directly under the description.
+- Ink on leaf white: 1.5px green-black rules frame the top bar, the photo plate, the sheet and the sign rows.
+- One stamped verdict per result, in the stencil face and the stage's ink.
+- One reversed block per result: the cane-green confidence bar.
+- Detection colour only on the photo plate and the sign glyphs.
+- System sans for everything except the verdict heading.
 
 ## Colors
-A field-green utility palette: one deep cane green, warm-neutral paper, a near-black photo stage, and three bright symptom hues that only ever mark the leaf.
+Calm cane greens and a pale leaf-white ground, with colour confined to the photo plate and the stage ink of the verdict.
 
 ### Primary
-- **Cane Green** (#116445): primary buttons, active chips, focus ring, slider accent. Dark theme lifts it to #188a5f.
-- **Cane Green Hover** (#0b4d34): reserved hover/pressed tone; the current CSS relies on the press scale rather than a hover color.
+- **Cane Green** (#2f6a45): primary buttons, active chips, the reversed confidence bar, focus ring, slider and checkbox accent.
+- **Cane Green Deep** (#24553a): tag ink (first-step label, step numbers, active control text) and the clear-stage verdict ink.
 
 ### Neutral
-- **Paper Ground** (#f5f7f4): app background and log rows.
-- **Sheet Surface** (#ffffff): result sheet, drawers, secondary buttons.
-- **Surface Alt** (#edf2ee): resting chip fill.
-- **Hairline** (#d8e2db) and **Hairline Strong** (#9fb4a6): 1px borders; strong only where a control needs a visible edge.
-- **Ink** (#112118) and **Ink Muted** (#465b4e): body and secondary text.
-- **Stage Obsidian** (#08100b) with **Stage Ink** (#edf4ef), **Stage Muted** (#a3bcb0) and **Stage Accent** (#34d399): the camera/photo stage and its overlay tools.
+- **Leaf Ground** (#eef2e8): app background, inputs and log rows.
+- **Leaf White** (#fbfcf7): top bar, result sheet, drawers, secondary buttons.
+- **Leaf Wash** (#e5ebdd): resting chips, the sheet's minimize control and the unreached meter track.
+- **Hairline** (#cad5c3) and **Hairline Strong** (#93a68c): quiet 1px dividers in drawers and the tutorial; strong marks the cane-node joints in the stage meter and the sheet grabber.
+- **Ink Rule** (#22352a): the 1.5px print rules on the top bar, photo plate, result sheet, secondary buttons and the sign rows.
+- **Ink** (#1d2a21) and **Ink Muted** (#4b5c4f): body and secondary text; ink muted is the resting colour of a sign row.
+- **Young Leaf** (#86a95e): the brand leaf, the camera reticle, the loading ring and the active state on the photo plate's tools.
+- **Plate Black** (#0e1811) with **Plate Ink** (#edf4ef) and **Plate Muted** (#a3bcb0): the photo plate and its toolbar, the only dark surface in the light theme.
 
-### Severity and symptoms
-- **Severity tints** (healthy #e4f5eb / mild #fef3d6 / moderate #fde8dc / severe #fce3e3, each with its own dark ink and border): the stage pill, verdict and log dots. Dark theme swaps to deep tints with light inks.
-- **Symptom hues** (sooty mold #f87171, yellowing #fbbf24, scale insect #a78bfa): boxes and markers drawn on the photo and the matching chips.
+### Verdict inks
+One ink per stage, applied through `--verdict-ink` to the stamp border and text, the reached meter segments and any found sign row: clear uses Cane Green Deep, **Early** (#6b5112, ochre), **Likely** (#8a3a22, brick), **High** (#8e2a22, deep brick red), **No leaf** (#1e3529).
 
-**The Marks-Only Rule.** Symptom hues appear only on detection marks and their chips, never on buttons, backgrounds or headings.
+### Detection marks
+Drawn on the photo only: **Mold** (#e07a5f, light brick), **Yellowing** (#e9d47c, straw), **Scale** (#eef2e8, leaf white), each with **Tag Ink** (#08100b) text on its flush tag.
 
-**The One Green Rule.** Cane green is the only action color. A second accent means something is wrong.
+### Dark sack
+The dark theme keeps the same roles: ground #0e1611, surface #152119, wash #1c2b21, hairline #2a3d30, ink #e6efe5, ink muted #9db3a2, cane green #3f8a5a, tag ink #a9cf8f, ink rule #6f8d76; verdict inks lift to #a9cf8f, #e3d08a, #eda88f, #f0a79c and #c5d6c8.
+
+**The Colour Quarantine Rule.** Hue lives in the photo plate and the verdict ink. Buttons are cane green, everything else is ink on leaf white; a tinted card, badge or background anywhere in the sheet breaks the print.
+
+**The One Reversed Block Rule.** Each result has exactly one reversed block: the cane-green confidence bar. Filled cane-green buttons are controls, not reversed blocks.
 
 ## Typography
-**Font:** the platform system stack (-apple-system, Segoe UI, Roboto, Helvetica Neue, Arial). It is free, offline, and familiar to every grower's phone.
+**Display Font:** Big Shoulders Stencil Display 800 (SIL OFL), self-hosted as a latin woff2 and precached by the service worker; it appears only on the verdict heading.
+**Body Font:** the system sans stack (-apple-system, Segoe UI, Roboto, Helvetica Neue, Arial) for all other UI, familiar on every grower's phone and free to load.
 
 ### Hierarchy
-- **Verdict** (800, 1.18rem, 1.22, -0.02em): the result headline in the sheet; shrinks to 0.98rem when the sheet is minimized.
-- **Title** (700, 1.125rem, -0.015em): the empty-stage prompt; the tutorial title uses 750 at 1.1rem.
-- **Brand** (700, 1rem, -0.015em): the top bar name.
-- **Body** (400, 0.875rem, 1.45): descriptions, reasons, steps.
-- **Label** (600, 0.8125rem): small buttons, log rows, toasts.
-- **Chip** (600, 0.78rem): preset and toggle chips; the severity pill uses 700 at 0.76rem.
+- **Verdict** (800, 1.9rem, 0.95, 0.01em, capitals by transform): the stamped stage heading; 1.75rem on phones, 1.25rem when the sheet is minimized.
+- **Brand** (800, 1rem, 0.04em, capitals by transform): RSSI Check in the top bar.
+- **Title** (700, 1.125rem, -0.015em): the empty-plate prompt; section headings in the sheet use 700 at 0.95rem.
+- **Body** (400, 0.875rem, 1.45): descriptions, sign rows, steps, reasons (reasons run 0.8rem).
+- **Button** (600, 0.9375rem): full-size buttons.
+- **Confidence** (700, 0.8125rem, 0.03em, capitals, tabular figures): the reversed confidence bar.
+- **Label** (600, 0.8125rem): small buttons, drawer labels, toasts.
+- **Stamp meta** (700, 0.75rem, 0.04em, capitals, tabular figures): stage label and lot number inside the stamp.
+- **Mark tag** (600, 11px): detection tags drawn on the canvas.
 
-**The Weight-Carries-Rank Rule.** Sizes stay close (14–19px) for a compact phone sheet; rank comes from weight (400 → 600 → 700 → 800), not from big size jumps.
+**The Stencil Once Rule.** The stencil face prints the verdict heading and nothing else; a second stencil line on the screen makes it a theme instead of a stamp.
+
+**The Print Capitals Rule.** Copy is written in sentence case, with RSSI Check and Careful Check capitalised as product names. Capitals appear only as a CSS transform on the brand name, the verdict stamp and the confidence bar; the source text stays sentence case.
+
+**The Tabular Figures Rule.** Counts, percentages, lot numbers and step numbers use tabular figures and sit right-aligned where they end a row.
 
 ## Layout
-- Full-height app shell (`100dvh`, no page scroll); the stage and the sheet split the screen.
-- Horizontal padding `clamp(10px, 2.4vw, 28px)`; top bar 52px plus the safe-area inset.
-- Breakpoints: under 880px is the phone layout with the floating sheet; 880px and up shows a full-width stage with the result card docked on the right. From 640px the settings and history drawers dock to the right at 420px wide. At 380px and below the capture bar and sliders restack.
-- `pointer: coarse` raises chips, stage tools and icon buttons to 44px touch targets.
+- Full-height app shell (`100dvh`, no page scroll): the photo plate on top, the result sheet below.
+- Horizontal padding `clamp(10px, 2.4vw, 28px)`; top bar 52px plus the safe-area inset; content capped at 1600px.
+- Under 880px the result sheet floats above the bottom safe area (max 540px wide) in three modes: minimized, peek and expanded. In peek the plate keeps `min(46dvh, 290px)` of clearance and the sheet is capped at `min(50dvh, 330px)`.
+- From 880px the sheet docks on the right at `clamp(350px, 30vw, 416px)` and shows everything at once, including the prevention steps.
+- From 640px the settings and recent-scans drawers dock right at 420px. At 380px and below the capture bar and sliders restack; at 350px the no-leaf actions stack.
+- `pointer: coarse` raises icon buttons, chips, stage tools and the sheet controls to 44px, and retry to 48px.
+- Phone peek order: stamp, stage meter, confidence bar, first step, sign rows, then description and reasons.
+
+**The Same-Screen Visibility Rule.** On a phone, a scanned leaf's photo stays on top and the result sheet opens below it on the same screen: the verdict, meter, confidence and first step are readable without scrolling, and the full steps open on request.
 
 ## Elevation & Depth
-Mostly flat with hairline borders; shadows are kept for things that float over the photo.
+Flat print. The top bar, photo plate and result sheet carry ink rules and no shadow. Shadows exist only on transient layers that sit over the screen.
 
 **Shadow Vocabulary**
-- Result sheet: `0 12px 34px rgba(8,16,11,0.26), 0 2px 8px rgba(8,16,11,0.12)`.
-- Drawers and overlays: `0 14px 32px rgba(8,20,13,0.20)` to `0 20px 46px rgba(6,14,10,0.28)`.
-- Toast: `0 8px 24px rgba(0,0,0,0.24)`.
+- Drawers (settings, recent scans): `0 14px 32px rgba(8, 20, 13, 0.20)`.
+- Tutorial card: `0 20px 46px rgba(6, 14, 10, 0.28)`.
+- Toast: `0 8px 24px rgba(0, 0, 0, 0.24)`.
+- Loading pill on the photo: `0 10px 26px rgba(0, 0, 0, 0.34)`.
 
-**The Float-Only-Over-Photo Rule.** A shadow means "this sits above the leaf photo". Inline cards and rows stay flat.
+**The Printed Sheet Rule.** The result sheet is printed, not floating: a 1.5px ink rule and no shadow. Shadows belong only to drawers, the tutorial, the toast and the loading pill.
 
 ## Shapes
-Gently rounded: 8px for chips, small controls and stage tools, 12px for buttons and rows, 18px for the result sheet and drawers. Full pills only for the severity pill, count badge and toast. Borders are always 1px.
+Rounded for a calm, natural cane feel: 10px for chips, stage tools, the verdict stamp and the photo canvas; 12px for buttons, inputs and log rows; 16px for the photo plate, drawers and tutorial card; 18px for the result sheet; 8px for the confidence bar. Full pills only for the count badge, the toast, the loading pill, the camera hint and the grabber.
+
+Rules are the main form language: 1.5px ink rules for the print frame and the first sign row, 1px ink rules between sign rows, 2px for the verdict stamp border. Detection boxes and their tags are square.
+
+**The Ruled Rows Rule.** Signs sit in fixed ruled rows, one per sign, always all three, in the same order, with the count right-aligned. Rows are separated by rules, never boxed.
 
 ## Components
 ### Buttons
-Big, plain, thumb-sized.
-- **Primary:** cane green fill, white text, 12px radius, 50px min height, 10px 16px padding, 600 weight.
-- **Secondary:** white fill, ink text, hairline border.
-- **Small:** 38px min height, 7px 12px padding, 0.8125rem.
-- **Ghost danger:** transparent, severe ink text and severe border (Reset, Clear All).
-- **States:** press scales to 0.985 (100ms); focus shows a 2px cane-green outline at 2px offset.
+Thumb-sized and plain.
+- **Primary:** cane green fill, white text, 12px radius, 50px min height, 10px 16px padding. One per screen state: Scan leaf before a scan, Scan another leaf in the expanded sheet.
+- **Secondary:** leaf white fill, ink text, 1.5px ink rule.
+- **Small:** 38px, 7px 12px, label type.
+- **Ghost danger:** transparent, high-verdict ink text with a lighter brick border (#d48e86) (Reset, Clear all).
+- **States:** no hover colour; press scales to 0.985 over 100ms; focus shows a 2px cane-green outline at 2px offset.
 
 ### Chips
-Toggles for presets and options: 8px corners, surface-alt fill, hairline border, 34px tall. Active chips flip to cane green with white text. Toggle chips use `aria-pressed`.
+Settings presets and toggles: 10px corners, leaf-wash fill, hairline border, 34px tall, 600 weight at 0.78rem. Active flips to cane green with white text.
 
-### Severity pill
-A small pill (3px 10px, 700 weight) tinted with the stage's severity background, border and ink: "Stage 0 · Clear" through "Stage 3".
+### Photo plate
+Plate-black, 16px corners inside a 1.5px ink rule, with a toolbar (source name, Boxes, Labels, New scan) and a strip of detection chips. Stage tools are transparent, 10px corners, plate-muted text, 32px tall; active tools take a young-leaf tint.
+
+### Detection marks
+Plain rectangles stroked in the sign's colour (1.75px, 2.5px white when selected) over a faint fill of the same colour, yellowing dashed (5, 4). Each label is a square tag flush to the box edge, filled with the sign's colour, holding the sign's marker shape and `name NN%` in tag ink.
+
+**The Shape Carries the Sign Rule.** Each sign keeps its marker shape everywhere it appears (mold a circle, yellowing a diamond, scale insects a square) on the tags, the chips and the sign rows, so the signs stay distinct without colour.
 
 ### Result sheet (signature)
-A floating white card pinned above the bottom safe area (max 540px wide, 18px radius, sheet shadow). It has three modes (minimized, peek and expanded) controlled by the grabber and the minimize button.
+Leaf white, 18px corners, 1.5px ink rule, no shadow. Header: grabber, the verdict stamp and the minimize control. Body: stage meter, confidence bar with reasons, first step, sign rows, description, then the prevention steps as ruled items.
+- **Verdict stamp:** a 2px border and text in the verdict ink, 10px corners; the stencil heading above a stamp-meta line with the stage label left and the lot number (`Lot MMDD-NN`) right. Minimized, the border and meta drop and the heading shrinks to 1.25rem.
+- **Stage meter:** four 9px segments drawn as a cane stalk with darker node joints; reached segments fill with the verdict ink, the current label bolds.
+- **Confidence bar:** the reversed block; level on the left, percentage on the right.
+- **Sign rows:** ruled table rows; a found sign takes the verdict ink and bold weight.
 
-### Stage tools
-Transparent 8px-corner buttons on the dark stage (stage border, stage-muted text, 32px tall) for Boxes, Labels and New Scan.
+**The Say How Sure Rule.** Every leaf result shows a confidence level with its percentage and the plain-language reasons behind the stage; a clean scan says no signs were found and how sure the scan is, never a certain "healthy".
 
 ### Toast
-A dark ink pill at the top centre with light text and the toast shadow. It is announced politely to screen readers.
+A dark pill at the top centre with light text and the toast shadow, announced politely to screen readers.
 
 ## Do's and Don'ts
 ### Do:
-- **Do** keep the verdict, confidence and first action visible without scrolling on a phone.
-- **Do** pair every symptom color with its marker shape (circle, diamond, square).
-- **Do** use cane green (#116445) for the single most important action on a screen.
+- **Do** keep the photo on top and the verdict, confidence and first step visible below it without scrolling on a phone.
+- **Do** ink the stamp, reached meter segments and found sign rows with the stage's verdict ink.
+- **Do** draw detections as plain boxes with a square flush tag in the sign's colour, and pair every sign with its marker shape (circle, diamond, square).
+- **Do** use tabular figures for counts, percentages and lot numbers.
 - **Do** respect `prefers-reduced-motion` and keep focus outlines visible.
 
 ### Don't:
 - **Don't** use Title Case for labels, buttons or headings; write in sentence case, and keep product names (RSSI Check, Careful Check) capitalised.
 - **Don't** use em dashes in interface copy; use a colon, semicolon or a new sentence.
-- **Don't** nest a bordered box inside the result sheet, or wrap step headings in tinted tag pills.
-- **Don't** draw corner brackets or rounded pill labels on detections; use a plain box with a square tag in the sign's colour.
-- **Don't** add glowing engine badges, bento telemetry grids or gradient blobs.
-- **Don't** use symptom hues (#f87171, #fbbf24, #a78bfa) outside detection marks and their chips.
-- **Don't** load web fonts; the app must work offline in the field.
-- **Don't** call a clean scan "healthy" with certainty; say no signs were found and how sure the scan is.
+- **Don't** nest cards or tinted panels inside the result sheet; the verdict stamp is its only bordered figure, and everything else sits on rules.
+- **Don't** draw corner brackets or rounded pill labels on detections.
+- **Don't** use the stencil face anywhere but the verdict heading, or set any other UI in a web font.
+- **Don't** add a second reversed block, a shadow on the result sheet, or a label line above the verdict.
+- **Don't** use detection colours (#e07a5f, #e9d47c) on buttons, backgrounds or headings.

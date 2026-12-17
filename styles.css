@@ -1,58 +1,58 @@
+/* Big Shoulders Stencil Display, SIL Open Font License; used only for the verdict mark. */
+@font-face {
+  font-family: "Big Shoulders Stencil Display";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("assets/fonts/big-shoulders-stencil-display-800-latin.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light;
 
-  --color-primary: #116445;
-  --color-primary-hover: #0b4d34;
+  --color-primary: #2f6a45;
+  --color-primary-hover: #24553a;
   --color-primary-ink: #ffffff;
-  --color-primary-soft: rgba(17, 100, 69, 0.11);
-  --color-tag-ink: #0c4d34;
+  --color-primary-soft: rgba(47, 106, 69, 0.12);
+  --color-tag-ink: #24553a;
 
-  --color-bg: #f5f7f4;
-  --color-surface: #ffffff;
-  --color-surface-alt: #edf2ee;
-  --color-border: #d8e2db;
-  --color-border-strong: #9fb4a6;
+  --color-bg: #eef2e8;
+  --color-surface: #fbfcf7;
+  --color-surface-alt: #e5ebdd;
+  --color-border: #cad5c3;
+  --color-border-strong: #93a68c;
 
-  --color-ink: #112118;
-  --color-ink-muted: #465b4e;
+  --color-ink: #1d2a21;
+  --color-ink-muted: #4b5c4f;
 
-  --stage-bg: #08100b;
+  --stage-bg: #0e1811;
   --stage-surface: rgba(12, 24, 17, 0.88);
   --stage-border: rgba(168, 194, 179, 0.20);
   --stage-ink: #edf4ef;
   --stage-muted: #a3bcb0;
-  --stage-accent: #34d399;
+  --stage-accent: #86a95e;
 
-  --sev-healthy-bg: #e4f5eb;
-  --sev-healthy-border: #8ecba8;
-  --sev-healthy-ink: #0b4d33;
+  --sev-healthy-ink: #24553a;
 
-  --sev-mild-bg: #fef3d6;
-  --sev-mild-border: #e5be62;
-  --sev-mild-ink: #663c00;
+  --sev-mild-ink: #6b5112;
 
-  --sev-moderate-bg: #fde8dc;
-  --sev-moderate-border: #e6a27e;
-  --sev-moderate-ink: #782407;
+  --sev-moderate-ink: #8a3a22;
 
-  --sev-severe-bg: #fce3e3;
-  --sev-severe-border: #e59292;
-  --sev-severe-ink: #7b1414;
+  --sev-severe-border: #d48e86;
+  --sev-severe-ink: #8e2a22;
 
-  --sev-noleaf-bg: #e9efec;
-  --sev-noleaf-border: #adc0b5;
   --sev-noleaf-ink: #1e3529;
 
-  --dot-healthy: #10b981;
-  --dot-mild: #f59e0b;
-  --dot-moderate: #ea580c;
-  --dot-severe: #dc2626;
+  --dot-healthy: #5f9a52;
+  --dot-mild: #c9a227;
+  --dot-moderate: #c8693a;
+  --dot-severe: #b3392c;
 
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  --radius-sm: 8px;
+  --radius-sm: 10px;
   --radius-md: 12px;
-  --radius-lg: 18px;
+  --radius-lg: 16px;
   --radius-pill: 999px;
 
   --shell-max-w: 1600px;
@@ -60,45 +60,41 @@
   --topbar-h: 52px;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Sugar sack print: green-black ink rule */
+  --ink-rule: #22352a;
 }
 
 html[data-theme="dark"] {
   color-scheme: dark;
 
-  --color-primary: #188a5f;
-  --color-primary-hover: #1ea06f;
+  --color-primary: #3f8a5a;
+  --color-primary-hover: #4f9d6a;
   --color-primary-ink: #ffffff;
-  --color-primary-soft: rgba(52, 211, 153, 0.15);
-  --color-tag-ink: #6ee7b7;
+  --color-primary-soft: rgba(134, 169, 94, 0.16);
+  --color-tag-ink: #a9cf8f;
 
-  --color-bg: #0a120e;
-  --color-surface: #121f18;
-  --color-surface-alt: #192a21;
-  --color-border: #24382d;
-  --color-border-strong: #3c5c4a;
+  --color-bg: #0e1611;
+  --color-surface: #152119;
+  --color-surface-alt: #1c2b21;
+  --color-border: #2a3d30;
+  --color-border-strong: #47614f;
 
-  --color-ink: #edf4ef;
-  --color-ink-muted: #98b1a3;
+  --color-ink: #e6efe5;
+  --color-ink-muted: #9db3a2;
 
-  --sev-healthy-bg: #0f2c1f;
-  --sev-healthy-border: #216145;
-  --sev-healthy-ink: #6ee7b7;
+  --sev-healthy-ink: #a9cf8f;
 
-  --sev-mild-bg: #2d2008;
-  --sev-mild-border: #6b4d14;
-  --sev-mild-ink: #fcd34d;
+  --sev-mild-ink: #e3d08a;
 
-  --sev-moderate-bg: #30170c;
-  --sev-moderate-border: #70351a;
-  --sev-moderate-ink: #fdba74;
+  --sev-moderate-ink: #eda88f;
 
-  --sev-severe-bg: #311214;
-  --sev-severe-border: #702429;
-  --sev-severe-ink: #fca5a5;
+  --sev-severe-border: #7d3530;
+  --sev-severe-ink: #f0a79c;
 
-  --sev-noleaf-bg: #18271f;
-  --sev-noleaf-border: #365344;
-  --sev-noleaf-ink: #c7ddd0;
+  --sev-noleaf-ink: #c5d6c8;
+
+  --ink-rule: #6f8d76;
 }
 
 *,
@@ -693,9 +689,9 @@ html[data-theme="dark"] .icon-sun { display: none; }
 }
 
 .btn-stage-icon.is-active {
-  background-color: rgba(251, 191, 36, 0.22);
-  border-color: #fbbf24;
-  color: #fbbf24;
+  background-color: rgba(134, 169, 94, 0.22);
+  border-color: #e9d47c;
+  color: #e9d47c;
 }
 
 /* Active Photo Canvas */
@@ -749,8 +745,8 @@ html[data-theme="dark"] .icon-sun { display: none; }
 }
 
 .stage-tool-btn.is-active {
-  background-color: rgba(52, 211, 153, 0.16);
-  border-color: rgba(52, 211, 153, 0.55);
+  background-color: rgba(134, 169, 94, 0.16);
+  border-color: rgba(134, 169, 94, 0.55);
   color: var(--stage-ink);
 }
 
@@ -791,7 +787,7 @@ html[data-theme="dark"] .icon-sun { display: none; }
   padding: 8px 15px;
   border-radius: var(--radius-pill);
   background-color: rgba(8, 16, 11, 0.90);
-  border: 1px solid rgba(52, 211, 153, 0.45);
+  border: 1px solid rgba(134, 169, 94, 0.45);
   color: var(--stage-ink);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -808,7 +804,7 @@ html[data-theme="dark"] .icon-sun { display: none; }
   height: 15px;
   border-radius: 50%;
   border: 2px solid rgba(237, 244, 239, 0.24);
-  border-top-color: #34d399;
+  border-top-color: #86a95e;
   animation: rssi-spin 720ms linear infinite;
   flex-shrink: 0;
 }
@@ -880,30 +876,30 @@ html[data-theme="dark"] .icon-sun { display: none; }
 
 .chip-glyph-sooty_mold {
   border-radius: 50%;
-  background-color: #f87171;
+  background-color: #e07a5f;
 }
 
 .chip-glyph-yellowing {
   border-radius: 1.5px;
   transform: rotate(45deg);
-  background-color: #fbbf24;
+  background-color: #e9d47c;
 }
 
 .lesion-chip.is-active .chip-glyph-sooty_mold {
-  background-color: #b91c1c;
+  background-color: #8a3a22;
 }
 
 .lesion-chip.is-active .chip-glyph-yellowing {
-  background-color: #b45309;
+  background-color: #6b5112;
 }
 
 .chip-glyph-rssi_scale {
   border-radius: 1px;
-  background-color: #a78bfa;
+  background-color: #eef2e8;
 }
 
 .lesion-chip.is-active .chip-glyph-rssi_scale {
-  background-color: #6d28d9;
+  background-color: #22352a;
 }
 
 /* Status dots */
@@ -940,7 +936,6 @@ html[data-theme="dark"] .icon-sun { display: none; }
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 18px;
-  box-shadow: 0 12px 34px rgba(8, 16, 11, 0.26), 0 2px 8px rgba(8, 16, 11, 0.12);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1000,17 +995,7 @@ html[data-theme="dark"] .icon-sun { display: none; }
   margin-bottom: 4px;
 }
 
-.verdict-top {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 
-.result-sheet[data-sheet-mode="minimized"] .spot-summary {
-  display: none;
-}
 
 .sheet-min-btn {
   flex-shrink: 0;
@@ -1062,45 +1047,16 @@ html[data-theme="dark"] .icon-sun { display: none; }
   gap: 9px;
 }
 
-.severity-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-  font-size: 0.76rem;
-  font-weight: 700;
-  background-color: var(--sev-healthy-bg);
-  border: 1px solid var(--sev-healthy-border);
-  color: var(--sev-healthy-ink);
-}
 
-.severity-pill[data-severity="mild"] {
-  background-color: var(--sev-mild-bg);
-  border-color: var(--sev-mild-border);
-  color: var(--sev-mild-ink);
-}
 
-.severity-pill[data-severity="moderate"] {
-  background-color: var(--sev-moderate-bg);
-  border-color: var(--sev-moderate-border);
-  color: var(--sev-moderate-ink);
-}
 
-.severity-pill[data-severity="severe"] {
-  background-color: var(--sev-severe-bg);
-  border-color: var(--sev-severe-border);
-  color: var(--sev-severe-ink);
-}
 
-.severity-pill[data-severity="no_leaf"] {
-  background-color: var(--sev-noleaf-bg);
-  border-color: var(--sev-noleaf-border);
-  color: var(--sev-noleaf-ink);
-}
 
 .result-sheet[data-result-kind="no_leaf"] .sheet-grabber,
 .result-sheet[data-result-kind="no_leaf"] .severity-meter,
 .result-sheet[data-result-kind="no_leaf"] .first-step-line,
+.result-sheet[data-result-kind="no_leaf"] .sign-rows,
+.result-sheet[data-result-kind="no_leaf"] .confidence-reasons,
 .result-sheet[data-result-kind="no_leaf"] .btn-expand-steps,
 .result-sheet[data-result-kind="no_leaf"] .sheet-more {
   display: none !important;
@@ -1129,11 +1085,6 @@ html[data-theme="dark"] .icon-sun { display: none; }
   }
 }
 
-.spot-summary {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--color-ink-muted);
-}
 
 .verdict-heading {
   margin: 0;
@@ -1219,8 +1170,6 @@ html[data-theme="dark"] .icon-sun { display: none; }
 
 .first-step-line {
   margin: 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--color-border);
   font-size: 0.83rem;
   line-height: 1.42;
   color: var(--color-ink);
@@ -1301,9 +1250,6 @@ html[data-theme="dark"] .icon-sun { display: none; }
   color: var(--color-ink);
 }
 
-.protocol-tag[data-tone="immediate"] {
-  color: var(--sev-moderate-ink);
-}
 
 .protocol-text {
   margin: 0;
@@ -1404,8 +1350,8 @@ html[data-theme="dark"] .icon-sun { display: none; }
   margin: 0;
   padding: 9px 16px;
   border-radius: var(--radius-pill);
-  background-color: #112118;
-  color: #edf4ef;
+  background-color: var(--ink-rule);
+  color: var(--color-surface);
   font-size: 0.8125rem;
   font-weight: 600;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
@@ -1673,4 +1619,233 @@ body[data-state="result"] .stage-column {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+/* ===== Sugar sack print ===== */
+/* Ink on leaf white: green-black rules, one stamped verdict, one reversed block. */
+
+.topbar {
+  border-bottom: 1.5px solid var(--ink-rule);
+}
+
+.brand-title {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.specimen-stage {
+  border: 1.5px solid var(--ink-rule);
+}
+
+.result-sheet {
+  --verdict-ink: var(--sev-healthy-ink);
+  border: 1.5px solid var(--ink-rule);
+  box-shadow: none;
+}
+
+.result-sheet[data-severity="mild"] { --verdict-ink: var(--sev-mild-ink); }
+.result-sheet[data-severity="moderate"] { --verdict-ink: var(--sev-moderate-ink); }
+.result-sheet[data-severity="severe"] { --verdict-ink: var(--sev-severe-ink); }
+.result-sheet[data-severity="no_leaf"] { --verdict-ink: var(--sev-noleaf-ink); }
+
+/* The stamped verdict: stage colour, stencil capitals, stage and lot printed under it. */
+.sheet-bar {
+  align-items: flex-start;
+}
+
+.verdict-mark {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-top: 4px;
+  padding: 7px 10px 6px;
+  border: 2px solid var(--verdict-ink);
+  border-radius: var(--radius-sm);
+  color: var(--verdict-ink);
+}
+
+.verdict-heading {
+  font-family: "Big Shoulders Stencil Display", var(--font-sans);
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: inherit;
+}
+
+.verdict-meta {
+  margin: 5px 0 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict-lot {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.verdict-lot:empty {
+  display: none;
+}
+
+.result-sheet[data-sheet-mode="minimized"] .verdict-mark {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+}
+
+.result-sheet[data-sheet-mode="minimized"] .verdict-heading {
+  font-size: 1.25rem;
+}
+
+.result-sheet[data-sheet-mode="minimized"] .verdict-meta {
+  display: none;
+}
+
+/* The one reversed block: how sure the scan is. */
+.confidence-level {
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 8px;
+  background-color: var(--color-primary);
+  color: var(--color-primary-ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Each sign in a fixed ruled row; a found sign takes the verdict ink. */
+.sign-rows {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.sign-rows td {
+  padding: 7px 2px;
+  border-bottom: 1px solid var(--ink-rule);
+  color: var(--color-ink-muted);
+}
+
+.sign-rows tr:first-child td {
+  border-top: 1.5px solid var(--ink-rule);
+}
+
+.sign-rows td:last-child {
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sign-rows tr.is-found td {
+  color: var(--verdict-ink);
+  font-weight: 700;
+}
+
+.sign-rows .chip-glyph {
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+  vertical-align: 0;
+  background-color: currentColor;
+}
+
+/* Stage meter drawn as a cane stalk: four segments joined by darker nodes. */
+.severity-meter {
+  gap: 4px;
+}
+
+.meter-bar {
+  position: relative;
+  height: 9px;
+  border-radius: 5px;
+  background-color: var(--color-surface-alt);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+/* Node: a thin darker band where two segments meet, flush with the stalk. */
+.meter-step + .meter-step .meter-bar::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background-color: var(--color-border-strong);
+}
+
+.meter-step.is-reached .meter-bar {
+  background-color: var(--verdict-ink);
+  box-shadow: none;
+}
+
+.protocol-item {
+  border-top-color: var(--ink-rule);
+}
+
+
+.btn-secondary,
+.btn-expand-steps {
+  border: 1.5px solid var(--ink-rule);
+}
+
+.btn-expand-steps {
+  background-color: var(--color-surface);
+}
+
+.capture-bar .btn {
+  white-space: nowrap;
+  gap: 6px;
+  padding-inline: 12px;
+}
+
+/* Phones: the minimize control keeps only its chevron so the stamp gets the width. */
+@media (max-width: 879px) {
+  .result-sheet:not([data-sheet-mode="minimized"]) #sheet-min-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .result-sheet:not([data-sheet-mode="minimized"]) .sheet-min-btn {
+    min-width: 44px;
+    justify-content: center;
+    padding-inline: 8px;
+  }
+}
+
+.verdict-meta span {
+  white-space: nowrap;
+}
+
+/* Phones: tighter peek rhythm so stamp, meter, confidence, first step and all three sign rows share the first screen. */
+@media (max-width: 879px) {
+  .sheet-header { padding-bottom: 6px; }
+  .sheet-peek { gap: 7px; }
+  .verdict-mark { padding: 5px 9px 4px; }
+  .verdict-heading { font-size: 1.75rem; }
+  .verdict-meta { margin-top: 3px; }
+  .confidence-level { padding: 5px 10px; margin-bottom: 0; }
+  .sign-rows td { padding: 5px 2px; }
 }

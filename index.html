@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Mobile-first sugarcane leaf scanner that checks leaf yellowing and black sooty mold to spot early to severe RSSI risk and show simple prevention steps.">
-  <meta name="theme-color" content="#F5F7F4" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0A120E" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#eef2e8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1611" media="(prefers-color-scheme: dark)">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="RSSI Check">
@@ -17,8 +17,8 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
   <link rel="alternate icon" type="image/png" href="favicon.png?v=3">
   <link rel="apple-touch-icon" href="icons/Icon-192.png?v=3">
-  <link rel="manifest" href="manifest.json?v=15">
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="manifest" href="manifest.json?v=16">
+  <link rel="stylesheet" href="styles.css?v=16">
   <script>
     (function () {
       try {
@@ -34,9 +34,9 @@
       <div class="brand">
         <svg class="brand-icon" viewBox="0 0 32 32" width="24" height="24" fill="none" aria-hidden="true">
           <rect width="32" height="32" rx="8" fill="var(--color-primary)"/>
-          <path d="M7 11V8.5A1.5 1.5 0 0 1 8.5 7H11M21 7h2.5A1.5 1.5 0 0 1 25 8.5V11M25 21v2.5a1.5 1.5 0 0 1-1.5 1.5H21M11 25H8.5A1.5 1.5 0 0 1 7 23.5V21" stroke="#6EE7B7" stroke-width="1.8" stroke-linecap="round"/>
-          <path d="M11 23.5c.2-7 4.4-12.6 11.4-14.8-.9 7.2-5 12.8-11.4 14.8Z" fill="#34D399" stroke="#ECFDF5" stroke-width="1.3" stroke-linejoin="round"/>
-          <path d="M10.2 24.2c2.8-3.3 6.5-7.2 10.6-10.8" stroke="#ECFDF5" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M7 11V8.5A1.5 1.5 0 0 1 8.5 7H11M21 7h2.5A1.5 1.5 0 0 1 25 8.5V11M25 21v2.5a1.5 1.5 0 0 1-1.5 1.5H21M11 25H8.5A1.5 1.5 0 0 1 7 23.5V21" stroke="#a9cf8f" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M11 23.5c.2-7 4.4-12.6 11.4-14.8-.9 7.2-5 12.8-11.4 14.8Z" fill="#86a95e" stroke="#f1f4ec" stroke-width="1.3" stroke-linejoin="round"/>
+          <path d="M10.2 24.2c2.8-3.3 6.5-7.2 10.6-10.8" stroke="#f1f4ec" stroke-width="1.4" stroke-linecap="round"/>
         </svg>
         <h1 class="brand-title">RSSI Check</h1>
       </div>
@@ -159,7 +159,7 @@
         <div class="stage-empty" id="stage-empty" role="button" tabindex="0" aria-label="Tap to take a photo of a sugarcane leaf">
           <div class="reticle-icon" aria-hidden="true">
             <svg viewBox="0 0 88 88" width="60" height="60" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M10 26V14a4 4 0 0 1 4-4h12M62 10h12a4 4 0 0 1 4 4v12M78 62v12a4 4 0 0 1-4 4H62M26 78H14a4 4 0 0 1-4-4V62" stroke="#34D399"/>
+              <path d="M10 26V14a4 4 0 0 1 4-4h12M62 10h12a4 4 0 0 1 4 4v12M78 62v12a4 4 0 0 1-4 4H62M26 78H14a4 4 0 0 1-4-4V62" stroke="#86a95e"/>
               <path d="M35 58c0-11 7-23 21-28-2 15-10 26-21 28Z"/>
               <path d="M31 62c4-5 11-11 19-16"/>
             </svg>
@@ -179,7 +179,7 @@
             </div>
             <div class="camera-reticle" aria-hidden="true">
               <svg viewBox="0 0 240 320" preserveAspectRatio="none" fill="none">
-                <path d="M24 60V28a8 8 0 0 1 8-8h32M176 20h32a8 8 0 0 1 8 8v32M216 236v32a8 8 0 0 1-8 8h-32M64 276H32a8 8 0 0 1-8-8v-32" stroke="#34D399" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M24 60V28a8 8 0 0 1 8-8h32M176 20h32a8 8 0 0 1 8 8v32M216 236v32a8 8 0 0 1-8 8h-32M64 276H32a8 8 0 0 1-8-8v-32" stroke="#86a95e" stroke-width="2.2" stroke-linecap="round"/>
               </svg>
             </div>
           </div>
@@ -263,9 +263,12 @@
       </button>
 
       <div class="sheet-bar">
-        <div class="verdict-top" aria-live="polite">
-          <span class="severity-pill" id="severity-stage-pill" data-severity="healthy">Stage 0 · Clear</span>
-          <span class="spot-summary" id="spot-summary">No problem spots found</span>
+        <div class="verdict-mark" aria-live="polite">
+          <h2 class="verdict-heading" id="severity-heading">No RSSI signs found</h2>
+          <p class="verdict-meta">
+            <span id="severity-stage-pill">Stage 0 · Clear</span>
+            <span class="verdict-lot" id="verdict-lot"></span>
+          </p>
         </div>
 
         <button type="button" class="sheet-min-btn" id="btn-sheet-minimize" aria-expanded="true" aria-label="Minimize scan result panel">
@@ -276,7 +279,6 @@
         </button>
       </div>
 
-      <h2 class="verdict-heading" id="severity-heading">No RSSI signs found</h2>
     </div>
 
     <div class="sheet-body" id="sheet-body">
@@ -300,16 +302,21 @@
           </li>
         </ol>
 
-        <p class="verdict-desc" id="severity-desc"></p>
-
         <div class="verdict-confidence" id="severity-confidence" hidden>
           <p class="confidence-level" id="confidence-level"></p>
-          <ul class="confidence-reasons" id="confidence-reasons" aria-label="Why this result"></ul>
         </div>
 
         <p class="first-step-line" id="first-step-box">
           <strong>First step:</strong> <span id="first-step-text"></span>
         </p>
+
+        <table class="sign-rows" id="sign-rows" aria-label="Signs found on the leaf">
+          <tbody></tbody>
+        </table>
+
+        <p class="verdict-desc" id="severity-desc"></p>
+
+        <ul class="confidence-reasons" id="confidence-reasons" aria-label="Why this result"></ul>
 
         <button type="button" class="btn-expand-steps" id="btn-expand-steps" aria-expanded="false" aria-controls="sheet-more">
           <span id="expand-steps-label">See all ways to prevent and stop spread</span>
@@ -412,6 +419,6 @@
 
   <p class="status-toast" id="status-toast" role="status" aria-live="polite" hidden></p>
 
-  <script type="module" src="src/app.js?v=15"></script>
+  <script type="module" src="src/app.js?v=16"></script>
 </body>
 </html>
