@@ -100,7 +100,7 @@ Mold area is measured against the area of the leaf in front, not the whole photo
 | Yellowing | 213 | Roboflow `sugarcaneproject/sugar-cane-disease-model` v2 | CC BY 4.0 |
 | Other diseases (no RSSI, negatives) | 702 | Roboflow `sugarcaneproject/sugar-cane-disease-model` v2 | CC BY 4.0 |
 | Healthy leaves (negatives) | 473 | Kaggle `nirmalsankalana/sugarcane-leaf-disease-dataset` | see the Kaggle page |
-| Everyday objects (non-leaf negatives) | 128 | Ultralytics COCO128 | COCO images CC BY 4.0 |
+| Everyday objects (non-leaf negatives) | 128 | Ultralytics COCO128 | COCO annotations CC BY 4.0; images under the Flickr terms of use |
 
 - **Splitting:** photos of the same leaf that appear in two source projects are kept in the same split, so no test leaf was seen in training.
 - **Extra training-only images:** synthetic RSSI composites and web-sourced RSSI photos were added to the **training split only**. Their exact counts for v7 were not recorded.
