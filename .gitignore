@@ -13,3 +13,6 @@ node_modules/
 npm-debug.log*
 coverage/
 dist/
+
+# Local Ultralytics output (real runs live in ../datasets/runs)
+runs/

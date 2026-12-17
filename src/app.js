@@ -352,6 +352,9 @@ async function runScanFromCanvas(offscreen, label, { recordToLog = true } = {}) 
     clearTimeout(busyTimer);
     if (seq !== state.scanSeq) return;
     setStageBusy(false);
+    // Drop the previous scan so slider moves cannot paint its boxes on this photo.
+    state.result = null;
+    state.assessment = null;
     els.sourceTag.textContent = label || 'Photo';
     showToast(`${err.message || err}`);
     return;
@@ -409,7 +412,7 @@ async function runScanFromCanvas(offscreen, label, { recordToLog = true } = {}) 
 }
 
 function reapplyCurrentThresholds() {
-  if (!state.sourceCanvas) return;
+  if (!state.sourceCanvas || !state.result) return;
   const updated = detector.reapplyThresholds({
     confThreshold: state.confThreshold,
     iouThreshold: state.iouThreshold,
@@ -1481,7 +1484,7 @@ els.workbench.addEventListener('click', () => {
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=13').then((reg) => reg.update()).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=14').then((reg) => reg.update()).catch(() => {});
   });
 }
 

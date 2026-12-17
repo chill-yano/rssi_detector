@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Mobile-first web scanner for sugarcane Red Stripe & Ring Spot Infection (YOLOv8n pipeline).",
+  "description": "Mobile-first offline web scanner for sugarcane Red-Striped Soft Scale Insect (RSSI) signs: scale insects, black sooty mold and yellowing (YOLOv8n ONNX).",
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/rssi.test.mjs"

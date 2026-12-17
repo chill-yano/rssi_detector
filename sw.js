@@ -1,14 +1,14 @@
-const SHELL_CACHE = 'rssi-shell-v13';
+const SHELL_CACHE = 'rssi-shell-v14';
 const HEAVY_CACHE = 'rssi-heavy-v7';
 
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=13',
-  './manifest.json?v=13',
+  './styles.css?v=14',
+  './manifest.json?v=14',
   './favicon.svg?v=3',
   './favicon.png?v=3',
-  './src/app.js?v=13',
+  './src/app.js?v=14',
   './src/detector.js',
   './src/assessment.js',
   './assets/models/labels.txt',

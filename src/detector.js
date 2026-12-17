@@ -68,10 +68,6 @@ export function classifyFoliarPixel(r, g, b) {
       isGreen: false,
       isGreenShadow: false,
       isChlorotic: false,
-      isSooty: false,
-      isAbyss: false,
-      yellowScore: 0,
-      sootyScore: 0,
     };
   }
 
@@ -93,10 +89,6 @@ export function classifyFoliarPixel(r, g, b) {
       isGreen: false,
       isGreenShadow: false,
       isChlorotic: false,
-      isSooty: false,
-      isAbyss: false,
-      yellowScore: 0,
-      sootyScore: 0,
     };
   }
 
@@ -123,27 +115,12 @@ export function classifyFoliarPixel(r, g, b) {
     g >= r * 0.78 &&
     r <= g * 1.24;
 
-  // Carbonaceous black & mottled sooty mold crust (excludes chlorophyll-bounced green canopy shadows)
-  const isSooty =
-    !isGreenShadow &&
-    luma >= 14 &&
-    luma <= 68 &&
-    chroma <= 26 &&
-    sat <= 0.36 &&
-    g <= r + 2 &&
-    b <= g + 6 &&
-    b <= r + 6;
-
   return {
     isSkin: false,
     isArtificialCool: false,
     isGreen,
     isGreenShadow,
     isChlorotic,
-    isSooty,
-    isAbyss: luma < 14,
-    yellowScore: isChlorotic ? clamp((yellowIndex - 74) / 180, 0, 1) : 0,
-    sootyScore: isSooty ? clamp((68 - luma) / 50, 0, 1) : 0,
   };
 }
 
@@ -809,187 +786,6 @@ export function extractYoloCandidates(
   return candidates.slice(0, MAX_CACHED_CANDIDATES);
 }
 
-function clusterSymptomGrid(strengthGrid, gridW, gridH, width, height, greenRatio, classIndex, minTrigger = 0.24) {
-  const cellW = width / gridW;
-  const cellH = height / gridH;
-  const visited = new Uint8Array(gridW * gridH);
-  const queue = [];
-  const out = [];
-
-  for (let gy = 0; gy < gridH; gy++) {
-    for (let gx = 0; gx < gridW; gx++) {
-      const startIdx = gy * gridW + gx;
-      if (visited[startIdx] !== 0 || strengthGrid[startIdx] < minTrigger) continue;
-
-      visited[startIdx] = 1;
-      queue.length = 0;
-      queue.push(startIdx);
-
-      let minGx = gx, maxGx = gx, minGy = gy, maxGy = gy;
-      let cellCount = 0, sumStrength = 0, peakStrength = 0;
-
-      let head = 0;
-      while (head < queue.length) {
-        const curr = queue[head++];
-        const cy = Math.floor(curr / gridW);
-        const cx = curr % gridW;
-        const s = strengthGrid[curr];
-
-        cellCount++;
-        sumStrength += s;
-        if (s > peakStrength) peakStrength = s;
-        if (cx < minGx) minGx = cx;
-        if (cx > maxGx) maxGx = cx;
-        if (cy < minGy) minGy = cy;
-        if (cy > maxGy) maxGy = cy;
-
-        for (let dy = -2; dy <= 2; dy++) {
-          const ny = cy + dy;
-          if (ny < 0 || ny >= gridH) continue;
-          for (let dx = -2; dx <= 2; dx++) {
-            if (dx === 0 && dy === 0) continue;
-            if ((Math.abs(dx) === 2 || Math.abs(dy) === 2) && s < 0.45) continue;
-            const nx = cx + dx;
-            if (nx < 0 || nx >= gridW) continue;
-            const nIdx = ny * gridW + nx;
-            if (visited[nIdx] === 0 && strengthGrid[nIdx] >= minTrigger * 0.78) {
-              visited[nIdx] = 1;
-              queue.push(nIdx);
-            }
-          }
-        }
-      }
-
-      if (cellCount < 3) continue;
-      const spanFraction = ((maxGx - minGx + 1) * (maxGy - minGy + 1)) / (gridW * gridH);
-      if (spanFraction > 0.55 && greenRatio < 0.08) continue;
-
-      const padX = cellW * 0.45;
-      const padY = cellH * 0.45;
-      const left = clamp(minGx * cellW - padX, 0, width);
-      const top = clamp(minGy * cellH - padY, 0, height);
-      const right = clamp((maxGx + 1) * cellW + padX, 0, width);
-      const bottom = clamp((maxGy + 1) * cellH + padY, 0, height);
-      const boxW = right - left;
-      const boxH = bottom - top;
-      if (boxW < 8 || boxH < 8) continue;
-
-      const meanStrength = sumStrength / cellCount;
-      const confidence = clamp(
-        0.38 + peakStrength * 0.22 + meanStrength * 0.12 + Math.min(0.10, cellCount * 0.006),
-        0.18,
-        0.78,
-      );
-
-      out.push({
-        box: { left, top, width: boxW, height: boxH },
-        classIndex,
-        score: Number(confidence.toFixed(3)),
-      });
-    }
-  }
-
-  return out;
-}
-
-export function detectSpatialLesionsRgba(rgba, width, height) {
-  if (width <= 0 || height <= 0 || !rgba || rgba.length < width * height * 4) {
-    return [];
-  }
-
-  const gridW = Math.min(96, Math.max(24, Math.floor(width / 8)));
-  const gridH = Math.min(96, Math.max(24, Math.floor(height / 8)));
-  const cellW = width / gridW;
-  const cellH = height / gridH;
-
-  const rawSooty = new Float32Array(gridW * gridH);
-  const yellowStrength = new Float32Array(gridW * gridH);
-  const leafMask = new Uint8Array(gridW * gridH);
-  let greenCells = 0;
-
-  for (let gy = 0; gy < gridH; gy++) {
-    const yStart = Math.floor(gy * cellH);
-    const yEnd = Math.min(height, Math.ceil((gy + 1) * cellH));
-    const stepY = Math.max(1, Math.floor((yEnd - yStart) / 3));
-
-    for (let gx = 0; gx < gridW; gx++) {
-      const xStart = Math.floor(gx * cellW);
-      const xEnd = Math.min(width, Math.ceil((gx + 1) * cellW));
-      const stepX = Math.max(1, Math.floor((xEnd - xStart) / 3));
-
-      let sumSooty = 0;
-      let sumYellow = 0;
-      let sootHits = 0;
-      let yellowHits = 0;
-      let shadowHits = 0;
-      let sampleCount = 0;
-      let foliageHits = 0;
-
-      for (let py = yStart; py < yEnd; py += stepY) {
-        for (let px = xStart; px < xEnd; px += stepX) {
-          const offset = (py * width + px) * 4;
-          const p = classifyFoliarPixel(rgba[offset], rgba[offset + 1], rgba[offset + 2]);
-          sampleCount++;
-          if (p.isGreen || p.isChlorotic) foliageHits++;
-          if (p.isGreenShadow) shadowHits++;
-          if (p.yellowScore > 0) {
-            yellowHits++;
-            sumYellow += p.yellowScore;
-          }
-          if (p.sootyScore > 0) {
-            sootHits++;
-            sumSooty += p.sootyScore;
-          }
-        }
-      }
-
-      const idx = gy * gridW + gx;
-      const minHits = Math.max(2, Math.ceil(sampleCount * 0.32));
-      if (foliageHits >= Math.max(1, Math.floor(sampleCount * 0.25))) {
-        leafMask[idx] = 1;
-        greenCells++;
-      }
-      if (sootHits >= minHits && shadowHits <= sootHits) {
-        rawSooty[idx] = sumSooty / sootHits;
-      }
-      if (yellowHits >= minHits) {
-        yellowStrength[idx] = sumYellow / yellowHits;
-      }
-    }
-  }
-
-  const sootyStrength = new Float32Array(gridW * gridH);
-  const rayDirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-  for (let gy = 0; gy < gridH; gy++) {
-    for (let gx = 0; gx < gridW; gx++) {
-      const idx = gy * gridW + gx;
-      if (rawSooty[idx] < 0.24) continue;
-      let sidesWithFoliage = 0;
-      for (let d = 0; d < 4; d++) {
-        const [dx, dy] = rayDirs[d];
-        for (let step = 1; step <= 6; step++) {
-          const nx = gx + dx * step;
-          const ny = gy + dy * step;
-          if (nx < 0 || nx >= gridW || ny < 0 || ny >= gridH) break;
-          if (leafMask[ny * gridW + nx] === 1) {
-            sidesWithFoliage++;
-            break;
-          }
-        }
-      }
-      if (sidesWithFoliage >= 3) sootyStrength[idx] = rawSooty[idx];
-    }
-  }
-
-  const greenRatio = greenCells / (gridW * gridH);
-  const combined = [
-    ...clusterSymptomGrid(sootyStrength, gridW, gridH, width, height, greenRatio, 0, 0.28),
-    ...clusterSymptomGrid(yellowStrength, gridW, gridH, width, height, greenRatio, 1, 0.26),
-  ];
-  combined.sort((a, b) => b.score - a.score);
-  return combined.slice(0, 10);
-}
-
 // --- IndexedDB Persistence for Bundled & Custom `.onnx` Weights ---
 
 let dbPromise = null;
@@ -1147,15 +943,15 @@ async function loadOrtRuntime() {
   }
 }
 
-async function fetchLabelsFile() {
+export async function fetchLabelsFile() {
   if (typeof fetch !== 'function') return DEFAULT_LABELS;
   try {
     const res = await fetch('./assets/models/labels.txt');
     if (!res.ok) return DEFAULT_LABELS;
     const text = await res.text();
     if (text.trim().startsWith('<')) return DEFAULT_LABELS;
-    const parsed = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 2);
-    return parsed.length === 2 ? parsed : DEFAULT_LABELS;
+    const parsed = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    return parsed.length ? parsed : DEFAULT_LABELS;
   } catch (_) {
     return DEFAULT_LABELS;
   }
@@ -1288,8 +1084,6 @@ function canvasToJpegBlob(source, srcW, srcH) {
     const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
     const w = Math.max(1, Math.round(srcW * scale));
     const h = Math.max(1, Math.round(srcH * scale));
-    const ctx = getLetterboxContext();
-    ctx.clearRect(0, 0, MODEL_SIZE, MODEL_SIZE);
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
@@ -1627,24 +1421,6 @@ export function createRssiDetector({ onStatusChange } = {}) {
     return getStatus();
   }
 
-  function detectRgba(rgba, width, height, thresholds = {}) {
-    const t0 = performance.now();
-    const leafCheck = analyzeLeafPresence(rgba, width, height);
-    const candidates = leafCheck.isLeaf ? detectSpatialLesionsRgba(rgba, width, height) : [];
-    cached = {
-      width,
-      height,
-      isLeaf: leafCheck.isLeaf,
-      leafReason: leafCheck.reason,
-      inferenceTimeMs: Math.max(1, Math.round(performance.now() - t0)),
-      candidates,
-      labels,
-      engineMode: 'fallback',
-      isTta: false,
-    };
-    return buildResultFromCache(cached, thresholds);
-  }
-
   async function detect(sourceCanvas, thresholds = {}) {
     const width = sourceCanvas.width;
     const height = sourceCanvas.height;
@@ -1747,14 +1523,7 @@ export function createRssiDetector({ onStatusChange } = {}) {
       return buildResultFromCache(cached, thresholds);
     }
 
-    if (typeof window !== 'undefined') {
-      throw new Error(
-        'Leaf AI model could not finish loading. Check your internet connection once and scan again.',
-      );
-    }
-
-    const rgba = sourceCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, width, height).data;
-    return detectRgba(rgba, width, height, thresholds);
+    throw new Error('Leaf AI model could not finish loading. Check your internet connection once and scan again.');
   }
 
   return {
@@ -1770,7 +1539,6 @@ export function createRssiDetector({ onStatusChange } = {}) {
     clearCustomModel,
     connectColabEndpoint,
     detect,
-    detectRgba,
     reapplyThresholds(thresholds = {}) {
       return cached ? buildResultFromCache(cached, thresholds) : null;
     },

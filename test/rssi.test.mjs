@@ -13,12 +13,12 @@ import {
   classifyFoliarPixel,
   createRssiDetector,
   extractYoloCandidates,
+  fetchLabelsFile,
   findForegroundLeaf,
   flipNchwHorizontalInPlace,
   keepForegroundCandidates,
   wbf,
 } from '../src/detector.js';
-import { renderPresetRgba } from '../src/samples.js';
 
 test('evaluateAssessment grades empty detections as Stage 0 Healthy with beginner-friendly guidance', () => {
   const res = evaluateAssessment([], 640, 640);
@@ -65,21 +65,6 @@ test('computeExactUnionArea avoids double-counting overlapping bounding boxes', 
   const boxB = { left: 150, top: 100, width: 100, height: 100 };
   assert.equal(computeExactUnionArea([boxA, boxB]), 15000);
   assert.equal(computeExactUnionArea([boxA, boxA]), 10000);
-});
-
-test('2-Class Foliar CV detector stages Healthy, Early RSSI, Moderate RSSI, and Severe RSSI presets', () => {
-  const detector = createRssiDetector();
-  for (const [preset, expectedSeverity] of [
-    ['healthy', 'healthy'],
-    ['yellowing', 'mild'],
-    ['sooty_mold', 'moderate'],
-    ['high_risk', 'severe'],
-  ]) {
-    const rgba = renderPresetRgba(preset, 640, 640);
-    const result = detector.detectRgba(rgba, 640, 640, { confThreshold: 0.25, iouThreshold: 0.45 });
-    const assessment = evaluateAssessment(result.detections, 640, 640);
-    assert.equal(assessment.severity.id, expectedSeverity);
-  }
 });
 
 test('classifyFoliarPixel rejects skin and the foreground filter keeps only boxes on the leaf in front', () => {
@@ -213,8 +198,12 @@ test('Non-leaf OOD gate rejects dark RGB laptop/grey keycaps with No-Leaf prompt
   assert.equal(oodCheck.isLeaf, false);
   assert.equal(oodCheck.reason, 'no_sugarcane_leaf');
 
+  // A non-leaf scan stays non-leaf even when the sensitivity slider is pushed to the floor.
   const detector = createRssiDetector();
-  const detRes = detector.detectRgba(laptop, 640, 640, { confThreshold: 0.25 });
+  const detRes = detector.restoreCache(
+    { width: 640, height: 640, isLeaf: false, leafReason: oodCheck.reason, candidates: [], labels: [] },
+    { confThreshold: 0.25 },
+  );
   assert.equal(detRes.isLeaf, false);
   assert.equal(detRes.detections.length, 0);
 
@@ -263,7 +252,6 @@ test('Canopy shadows, tan scale shells, and harvested dry stalks/straw never tri
   // 1. Shaded dark-green leaf edges & inter-leaf canopy shadows have G > R chlorophyll bounce -> greenShadow, never sooty_mold
   const shadedEdge = classifyFoliarPixel(36, 42, 22);
   assert.equal(shadedEdge.isGreenShadow, true);
-  assert.equal(shadedEdge.isSooty, false);
 
   // 2. Tan scale shells & dry harvested sugarcane stalks/straw have weak blue absorption -> skin/straw, never yellowing
   const tanScaleBody = classifyFoliarPixel(143, 119, 95);
@@ -394,4 +382,14 @@ test('a mold-blackened close-up defeats the leaf mask, so every detection is kep
   assert.equal(fg.areaFrac, 1);
   const cands = [{ box: { left: 10, top: 10, width: 50, height: 50 }, classIndex: 0, score: 0.6 }];
   assert.equal(keepForegroundCandidates(cands, fg, 640, 640).length, 1);
+});
+
+test('fetchLabelsFile keeps every class in labels.txt so rssi_scale gets its own cutoff', async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('sooty_mold\nyellowing\nrssi_scale\n');
+  try {
+    assert.deepEqual(await fetchLabelsFile(), ['sooty_mold', 'yellowing', 'rssi_scale']);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

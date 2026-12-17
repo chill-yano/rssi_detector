@@ -17,8 +17,8 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
   <link rel="alternate icon" type="image/png" href="favicon.png?v=3">
   <link rel="apple-touch-icon" href="icons/Icon-192.png?v=3">
-  <link rel="manifest" href="manifest.json?v=13">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="manifest" href="manifest.json?v=14">
+  <link rel="stylesheet" href="styles.css?v=14">
   <script>
     (function () {
       try {
@@ -105,10 +105,10 @@
 
       <div class="tta-row">
         <div class="tta-copy">
-          <span class="tta-label">Careful Check</span>
+          <span class="tta-label" id="tta-label">Careful Check</span>
           <span class="tta-sub">Checks the leaf twice to catch faint yellow or black spots.</span>
         </div>
-        <button type="button" class="chip-btn" id="toggle-deep-scan" aria-pressed="false">Off</button>
+        <button type="button" class="chip-btn" id="toggle-deep-scan" aria-pressed="false" aria-labelledby="tta-label toggle-deep-scan">Off</button>
       </div>
 
       <details class="advanced-details">
@@ -263,7 +263,7 @@
       </button>
 
       <div class="sheet-bar">
-        <div class="verdict-top">
+        <div class="verdict-top" aria-live="polite">
           <span class="severity-pill" id="severity-stage-pill" data-severity="healthy">Stage 0 · Clear</span>
           <span class="spot-summary" id="spot-summary">No problem spots found</span>
         </div>
@@ -412,6 +412,6 @@
 
   <p class="status-toast" id="status-toast" role="status" aria-live="polite" hidden></p>
 
-  <script type="module" src="src/app.js?v=13"></script>
+  <script type="module" src="src/app.js?v=14"></script>
 </body>
 </html>
