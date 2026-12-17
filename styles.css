@@ -1692,6 +1692,11 @@ body[data-state="result"] .stage-column {
   font-variant-numeric: tabular-nums;
 }
 
+.result-sheet[data-sheet-mode="minimized"] .sheet-bar {
+  align-items: center;
+  margin-bottom: 0;
+}
+
 .result-sheet[data-sheet-mode="minimized"] .verdict-mark {
   margin-top: 0;
   padding: 0;
